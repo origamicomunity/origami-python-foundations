@@ -27,8 +27,8 @@ def operandos(etapa):
     return (17, 4) if etapa == 4 else (10, 5)
 
 
-def pantalla5(etapa):
-    a, b = operandos(etapa)
+def pantalla5(etapa, valores_entrada=None):
+    a, b = valores_entrada or operandos(etapa)
     valores = [a + b, a - b, a * b, a / b]
     if etapa >= 2:
         valores.extend([a // b, a % b, a ** b, (a + b) / 2])

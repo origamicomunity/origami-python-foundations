@@ -71,3 +71,22 @@ Retoma el main.py de la misión 04 con ORIGAMI TERMINAL v2.10, el límite de 8 o
 4. **Misión final.** Cambia solo primero y segundo a 17 y 4. Predice el reparto y ejecuta `python3 main.py` y `python3 comprobar.py 5`. Si necesitas modificar una fórmula, vuelve a aprobar 5.3 con 10 y 5.
 
 El divisor del panel debe ser positivo. Ensaya el caso cero en labs/05.8.py. Para practicar por separado usa `python3 comprobar.py lab 05.1` hasta `05.8` o `extra05`. Reinicia el servidor al actualizar la carpeta.
+
+## Unidad 06 · Entrada de datos con input()
+
+Continúa en el main.py de la misión 05. Debes ver ORIGAMI TERMINAL v2.10, Sofia y el reparto de 17 piezas en grupos de 4. Conserva el resto de la salida. Al ejecutar `python3 main.py`, responde en esa misma terminal, sin comillas y con Enter después de cada dato. Para practicar usa números enteros positivos pequeños.
+
+1. **Pregunta el nombre.** Sustituye la asignación fija por `usuario = input("Nombre: ")` antes del primer print. Prueba con Nora. Conserva los números anteriores y ejecuta `python3 comprobar.py 6.1`.
+2. **Lee los dos números.** Justo donde estaban las dos asignaciones de la calculadora, después del panel de sesión, pide "Piezas: " y "Por grupo: ". Convierte cada lectura con int para obtener primero y segundo. Prueba con Leo, 10 y 5. Ejecuta `python3 comprobar.py 6.2`.
+3. **Entrega un informe.** Añade al final un print que use usuario, grupos y resto. Para el ejemplo se verá «Informe de Leo | Grupos: 2 | Resto: 0». Aprueba `python3 comprobar.py 6.3`.
+4. **Misión final.** Ejecuta el mismo archivo tres veces con los datos de la tabla. Después ejecuta `python3 comprobar.py 6`. Si modificas el archivo, vuelve a comprobar 6.3.
+
+| Nombre | Piezas | Por grupo |
+| --- | ---: | ---: |
+| Ana Sol | 17 | 4 |
+| Leo | 10 | 5 |
+| Inés | 3 | 5 |
+
+El comprobador envía las respuestas por la entrada estándar. No necesitas escribir nada durante las pruebas automáticas. La salida capturada incluye las preguntas sin el eco de las teclas, por lo que dos preguntas pueden verse juntas. Si aparece EOFError, revisa si el archivo hace más preguntas de las que requiere la prueba.
+
+Cada laboratorio indica qué respuestas introducir. Por ejemplo, ejecuta `python3 labs/06.1.py` y después `python3 comprobar.py lab 06.1`. Hay ocho laboratorios y un desafío en labs/extra06.py. Reinicia el servidor si actualizaste la carpeta mientras estaba en uso.

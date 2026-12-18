@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from tests.entrada import DATOS, casos, entrada_prueba, pantalla6, evaluar_entrada
 from tests.operadores import evaluar_operadores, pantalla5, firma_calculo
 from tests.tipos import evaluar_tipos, pantalla4, firma_perfil
 from tests.variables import evaluar_variables, pantalla3, firma_programa
@@ -16,14 +17,15 @@ BASE = Path(__file__).resolve().parent
 REGISTRO = BASE / ".curso" / "resultados.json"
 
 
-def ejecutar(archivo):
+def ejecutar(archivo, entrada=None):
     if sys.version_info < (3, 11):
         return None, "Usa Python 3.11 o posterior."
     if not archivo.is_file():
         return None, f"Falta el archivo {archivo.name}."
     try:
         proceso = subprocess.run([sys.executable, str(archivo)], cwd=BASE,
-                                 capture_output=True, stdin=subprocess.DEVNULL,
+                                 capture_output=True, input=entrada,
+                                 stdin=subprocess.DEVNULL if entrada is None else None,
                                  timeout=3, encoding="utf-8", errors="replace")
     except subprocess.TimeoutExpired:
         return None, "El programa sigue activo después de tres segundos."
@@ -34,6 +36,7 @@ def ejecutar(archivo):
         for tipo, aviso in [("SyntaxError", "Revisa las comillas y los paréntesis."),
                             ("NameError", "Revisa las comillas del texto y comprueba que asignaste cada nombre antes de leerlo."),
                             ("ZeroDivisionError", "Revisa el divisor de /, // o %. Si usas and, comprueba primero que sea distinto de cero."),
+                            ("EOFError", "Faltan respuestas. Revisa si usas un input de más o una prueba de otra unidad."),
                             ("ValueError", "Revisa el texto antes de convertir. int espera dígitos enteros y float admite punto decimal."),
                             ("TypeError", "Comprueba los tipos. Usa un entero para repetir o centrar y str para unir números con texto.")]:
             if tipo in proceso.stderr:
@@ -44,7 +47,7 @@ def ejecutar(archivo):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -64,7 +67,19 @@ def main():
     objetivo = "lab-"+args.lab if args.lab else args.unidad
     archivo = BASE / ("labs/"+args.lab+".py" if args.lab else "main.py")
     huella = hashlib.sha256(archivo.read_bytes()).hexdigest() if archivo.is_file() else None
-    salida, aviso = ejecutar(archivo)
+    sesion = {"6.1": 1, "6.2": 2, "6.3": 3, "6": 4}.get(objetivo)
+    if sesion:
+        salidas = []
+        for caso in casos(sesion):
+            entrada = entrada_prueba(caso[:1] if sesion == 1 else caso)
+            salida, aviso = ejecutar(archivo, entrada)
+            if salida is None:
+                aviso = f"Sesión de {caso[0]} · {aviso}"
+                break
+            salidas.append(salida)
+    else:
+        entrada = entrada_prueba(DATOS[args.lab]) if args.lab in DATOS else None
+        salida, aviso = ejecutar(archivo, entrada)
     datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
     formato = objetivo in ("2.1","2.2","2.3","2")
     ancho = 44 if objetivo in ("2","2.3") else 36
@@ -74,6 +89,9 @@ def main():
     etapa = {"3.1":1, "3.2":2, "3.3":3, "3":4}.get(objetivo)
     perfil = {"4.1":1, "4.2":2, "4.3":3, "4":4}.get(objetivo)
     calculo = {"5.1":1, "5.2":2, "5.3":3, "5":4}.get(objetivo)
+    if sesion:
+        anterior = datos.get("6.3", {})
+        misma_version = anterior.get("ok", False) and anterior.get("huella") == huella
     if calculo:
         base = datos.get("5.3", {}).get("firma")
     if perfil:
@@ -85,6 +103,7 @@ def main():
         criterios = [(salida is not None, aviso)]
         if salida is not None:
             criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else
+                              evaluar_entrada(archivo, sesion, salidas, misma_version) if sesion else
                               evaluar_operadores(salida, archivo, calculo, base) if calculo else
                               evaluar_tipos(salida, archivo, perfil, base) if perfil else
                               evaluar_variables(clave, salida, archivo, etapa, base) if etapa else
@@ -106,8 +125,14 @@ def main():
         esperado = (OBJETIVOS[args.lab] if args.lab else pantalla5(calculo) if calculo else pantalla4(perfil) if perfil else pantalla3(etapa) if etapa else pantalla(ancho) if formato else
                     "Python Command Center" if objetivo=="0" else TITULO if objetivo=="1.1" else
                     "\n".join([barra, TITULO, barra]+([] if objetivo=="1.2" else ["", SALUDO])))
+        if sesion:
+            for caso, salida in zip(casos(sesion), salidas):
+                esperado = pantalla6(sesion, caso)
+                if salida.removesuffix("\n") != esperado:
+                    break
+            print("Sesión de prueba ·", caso[0])
         print("Ejemplo válido\n"+esperado+"\nTu salida\n"+(salida or "Sin texto"))
-        datos[clave].update(esperado=esperado, obtenido=salida[:2000] if etapa or perfil or calculo else salida[:500])
+        datos[clave].update(esperado=esperado, obtenido=salida[:2000] if etapa or perfil or calculo or sesion else salida[:500])
     for ok, texto in criterios:
         print("✓" if ok else "· Revisa →", texto)
     contenido = json.dumps(datos, indent=2)
