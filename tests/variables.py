@@ -10,8 +10,9 @@ NUEVA = dict(nombre="ORIGAMI TERMINAL", version="2.0", usuario="Sofia",
 CARGAS = ["herramientas", "configuración", "servicios"]
 
 
-def pantalla3(etapa):
-    datos = NUEVA if etapa == 4 else CONFIG
+def pantalla3(etapa, datos=None):
+    if datos is None:
+        datos = NUEVA if etapa == 4 else CONFIG
     ancho = datos["ancho"]
     barra = "=" * ancho
     titulo = datos["nombre"] + " v" + datos["version"]
@@ -28,12 +29,12 @@ def pantalla3(etapa):
     return "\n".join(filas)
 
 
-def firma_programa(archivo):
-    """Compara instrucciones ignorando comentarios, formato y los cinco valores."""
+def firma_programa(archivo, campos=CONFIG):
+    """Compara instrucciones ignorando comentarios, formato y los valores configurables."""
     arbol = ast.parse(archivo.read_text(encoding="utf8"))
     for n in arbol.body:
         if (isinstance(n, ast.Assign) and len(n.targets) == 1
-                and getattr(n.targets[0], "id", None) in CONFIG and isinstance(n.value, ast.Constant)):
+                and getattr(n.targets[0], "id", None) in campos and isinstance(n.value, ast.Constant)):
             n.value = ast.Constant(None)
     return hashlib.sha256(ast.dump(arbol).encode()).hexdigest()
 

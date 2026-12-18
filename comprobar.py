@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from tests.tipos import evaluar_tipos, pantalla4, firma_perfil
 from tests.variables import evaluar_variables, pantalla3, firma_programa
 from tests.formato import evaluar_formato, pantalla
 from tests.criterios import evaluar, TITULO, SALUDO
@@ -31,7 +32,8 @@ def ejecutar(archivo):
             return None, "NameError. Escribe print con p minúscula."
         for tipo, aviso in [("SyntaxError", "Revisa las comillas y los paréntesis."),
                             ("NameError", "Revisa las comillas del texto y comprueba que asignaste cada nombre antes de leerlo."),
-                            ("TypeError", "Usa texto para la versión, un entero para el ancho y un solo carácter para el relleno.")]:
+                            ("ValueError", "Revisa el texto antes de convertir. int espera dígitos enteros y float admite punto decimal."),
+                            ("TypeError", "Comprueba los tipos. Usa un entero para repetir o centrar y str para unir números con texto.")]:
             if tipo in proceso.stderr:
                 return None, tipo + ". " + aviso
         return None, "Corrige el error que muestra la terminal."
@@ -40,7 +42,7 @@ def ejecutar(archivo):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -68,6 +70,9 @@ def main():
     if formato:
         claves = ["2.1", "2.2", "2"][:{"2.1":1, "2.2":2}.get(objetivo,3)]
     etapa = {"3.1":1, "3.2":2, "3.3":3, "3":4}.get(objetivo)
+    perfil = {"4.1":1, "4.2":2, "4.3":3, "4":4}.get(objetivo)
+    if perfil:
+        base = datos.get("4.3", {}).get("firma")
     if etapa:
         claves = [objetivo]
         base = datos.get("3.3", {}).get("firma")
@@ -75,6 +80,7 @@ def main():
         criterios = [(salida is not None, aviso)]
         if salida is not None:
             criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else
+                              evaluar_tipos(salida, archivo, perfil, base) if perfil else
                               evaluar_variables(clave, salida, archivo, etapa, base) if etapa else
                               evaluar_formato(clave, salida, archivo, ancho) if formato else evaluar(clave, salida))
         aprobado = all(ok for ok, _ in criterios)
@@ -85,13 +91,15 @@ def main():
         datos[clave]["practica"] = "arranque"
         if etapa == 3 and aprobado:
             datos[clave]["firma"] = firma_programa(archivo)
+    if perfil == 3 and aprobado:
+        datos[clave]["firma"] = firma_perfil(archivo)
     if not aprobado and salida is not None:
         barra = "=" * 36
-        esperado = (OBJETIVOS[args.lab] if args.lab else pantalla3(etapa) if etapa else pantalla(ancho) if formato else
+        esperado = (OBJETIVOS[args.lab] if args.lab else pantalla4(perfil) if perfil else pantalla3(etapa) if etapa else pantalla(ancho) if formato else
                     "Python Command Center" if objetivo=="0" else TITULO if objetivo=="1.1" else
                     "\n".join([barra, TITULO, barra]+([] if objetivo=="1.2" else ["", SALUDO])))
         print("Ejemplo válido\n"+esperado+"\nTu salida\n"+(salida or "Sin texto"))
-        datos[clave].update(esperado=esperado, obtenido=salida[:2000] if etapa else salida[:500])
+        datos[clave].update(esperado=esperado, obtenido=salida[:2000] if etapa or perfil else salida[:500])
     for ok, texto in criterios:
         print("✓" if ok else "· Revisa →", texto)
     contenido = json.dumps(datos, indent=2)

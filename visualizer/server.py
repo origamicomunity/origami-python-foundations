@@ -13,7 +13,7 @@ import webbrowser
 BASE = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((BASE/"plataforma.json").read_text(encoding="utf8"))
 CURSO = CONFIG["curso"]
-ARCHIVOS = {"main":"main.py", "extra03":"labs/extra03.py", **{f"03.{n}":f"labs/03.{n}.py" for n in range(1,9)}, "extra02":"labs/extra02.py", **{f"02.{n}":f"labs/02.{n}.py" for n in range(1,9)}, **{f"01.{n}":f"labs/01.{n}.py" for n in range(1,9)}, "extra":"labs/extra.py"}
+ARCHIVOS = {"main":"main.py", "extra04":"labs/extra04.py", **{f"04.{n}":f"labs/04.{n}.py" for n in range(1,9)}, "extra03":"labs/extra03.py", **{f"03.{n}":f"labs/03.{n}.py" for n in range(1,9)}, "extra02":"labs/extra02.py", **{f"02.{n}":f"labs/02.{n}.py" for n in range(1,9)}, **{f"01.{n}":f"labs/01.{n}.py" for n in range(1,9)}, "extra":"labs/extra.py"}
 
 
 def sesion(nueva=False):
@@ -53,19 +53,17 @@ def progreso():
             except FileNotFoundError:
                 dato["cambio"]=True
     # main.py evoluciona. Conserva las aprobaciones de entregas previas.
-    for u in ("1","2"):
-        posteriores = ("2","3") if u=="1" else ("3",)
-        if datos.get(u,{}).get("ok") and any(k.split(".")[0] in posteriores for k in datos):
-            for k in (u+".1",u+".2",u):
-                if datos.get(k,{}).get("ok") and datos[k].get("cambio"):
-                    datos[k]["anterior"]=True
-    for i, clave in enumerate(("3.1", "3.2", "3.3", "3")):
-        dato = datos.get(clave, {})
-        if dato.get("practica") != "arranque":
+    for clave in ("3.1", "3.2", "3.3", "3"):
+        if datos.get(clave, {}).get("practica") != "arranque":
             datos.pop(clave, None)
-        elif dato.get("ok") and dato.get("cambio") and any(
-                k in datos for k in ("3.1", "3.2", "3.3", "3")[i+1:]):
-            dato["anterior"] = True
+    for u in range(1, 5):
+        pasos = [f"{u}.1", f"{u}.2", *([f"{u}.3"] if u >= 3 else []), str(u)]
+        posterior = any(k.split(".")[0] in {str(v) for v in range(u+1, 5)} for k in datos)
+        for i, clave in enumerate(pasos):
+            dato = datos.get(clave, {})
+            avanzado = u >= 3 and any(k in datos for k in pasos[i+1:])
+            if dato.get("ok") and dato.get("cambio") and (posterior or avanzado):
+                dato["anterior"] = True
     return datos
 
 
@@ -110,7 +108,7 @@ def manejador(token,origen):
                 if ruta=="/api/servidor":
                     return self.enviar(200,dict(curso=CURSO,api=1))
                 if ruta=="/api/curso/retos":
-                    return self.enviar(200,dict(archivos=ARCHIVOS,retos=["1.1","1.2","1.3","2.1","2.2","2.3","3.1","3.2","3.3"]))
+                    return self.enviar(200,dict(archivos=ARCHIVOS,retos=["1.1","1.2","1.3","2.1","2.2","2.3","3.1","3.2","3.3","4.1","4.2","4.3"]))
                 if ruta=="/api/curso/progreso":
                     return self.enviar(200,progreso())
                 if ruta.startswith("/api/curso/codigo/"):

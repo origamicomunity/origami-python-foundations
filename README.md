@@ -49,3 +49,14 @@ Continúa en main.py desde el marco de 44 columnas. Abre Práctica en la guía p
 4. **Misión final.** Cambia solo los cinco valores iniciales a "ORIGAMI TERMINAL", "2.0", "Sofia", "Producción" y 56, en ese orden. Ejecuta `python3 main.py` y `python3 comprobar.py 3`. Si necesitas modificar las instrucciones, vuelve a aprobar 3.3 con los datos originales.
 
 Los laboratorios se comprueban con python3 comprobar.py lab 03.1 hasta 03.8 y con python3 comprobar.py lab extra03. Si actualizaste esta carpeta, reinicia el servidor local para que reconozca los archivos nuevos.
+
+## Unidad 04 · Tipos y conversiones
+
+Continúa en el mismo main.py tras la misión 03. Al ejecutar `python3 main.py` debes ver ORIGAMI TERMINAL v2.0, un marco de 56 columnas y la bienvenida a Sofia. Conserva un print por línea. La guía de Práctica muestra cada resultado completo.
+
+1. **Recupera el ancho.** Sustituye el ancho fijo por ancho_texto = "056" y convierte ese valor con int para obtener ancho. Conserva version como texto. Ejecuta `python3 comprobar.py 4.1`.
+2. **Configura la sesión.** Define limite_texto = "05" y pausa_texto = "1.50". Obtén limite con int y pausa con float. Usa str y + para formar resumen. Añade el panel de sesión debajo de la bienvenida. Ejecuta `python3 comprobar.py 4.2`.
+3. **Registra el estado.** Inicializa en_marcha con False y ultimo con None. Muestra el indicador inicial y cámbialo a True al pasar a Operativo. Completa el panel con el indicador final, ultimo y la consulta isinstance(ultimo, str). Aprueba `python3 comprobar.py 4.3` para registrar tus instrucciones.
+4. **Misión final.** Prueba qué ocurre si ancho_texto contiene "ancho" o "-3". Después cambia únicamente version, ancho_texto, limite_texto y pausa_texto a "2.10", "064", "08" y "0.75". Ejecuta `python3 main.py` y `python3 comprobar.py 4`. Si necesitas retocar las instrucciones, vuelve a aprobar 4.3 con el perfil inicial.
+
+Los laboratorios opcionales tienen sus propios archivos. Por ejemplo, ejecuta `python3 labs/04.1.py` y `python3 comprobar.py lab 04.1`. Hay ocho laboratorios y un desafío adicional en labs/extra04.py. Reinicia el servidor si estaba en ejecución al actualizar la carpeta.

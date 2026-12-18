@@ -1,8 +1,18 @@
 """Contrasta la salida real y la técnica pedida en cada laboratorio."""
 import ast
 from .variables import tecnica
+from .tipos import tecnica4
 
 OBJETIVOS = {
+    "04.1": "<class 'str'>",
+    "04.2": 'ID-007',
+    "04.3": '++++',
+    "04.4": '1.5',
+    "04.5": 'Cupo 12',
+    "04.6": 'True False',
+    "04.7": "<class 'NoneType'>\nFalse",
+    "04.8": '-2 0',
+    "extra04": '2.5 kg',
     "03.1": "8",
     "03.2": "nombre Orbita",
     "03.3": "10",
@@ -46,6 +56,9 @@ def evaluar_lab(clave, salida, archivo):
             numero = next((i for i,(a,b) in enumerate(zip(real.split("\n"),esperado.split("\n")),1) if a!=b),1)
             mensaje = f"La primera diferencia aparece en la línea {numero}. Compara el orden, los signos y las mayúsculas."
     yield coincide, mensaje
+    if clave.startswith("04.") or clave == "extra04":
+        yield tecnica4(clave, archivo), "Revisa los nombres y las conversiones de la consigna. Imprime el valor calculado."
+        return
     if clave.startswith("03.") or clave=="extra03":
         yield tecnica(clave,archivo), "Revisa los nombres indicados, el orden de las asignaciones y qué variables lee print."
         return
