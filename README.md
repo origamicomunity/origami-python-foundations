@@ -28,3 +28,13 @@ Cambia 01.1 por la lección correspondiente hasta 01.8. La práctica de transfer
 ## Privacidad
 
 El código de conexión es privado. No compartas .curso ni pegues datos sensibles en los ejercicios. El puente lee únicamente los archivos del curso incluidos en su lista y los resultados. La última salida incorrecta se guarda localmente hasta 500 caracteres. El navegador guarda la conexión y las respuestas de repaso. Olvidar la conexión no borra los ejercicios.
+
+## Unidad 02 · Texto y formato
+
+Continúa en el mismo main.py después de aprobar la unidad 01. Guarda una copia de tu primera entrega si quieres comparar ambas versiones. Conserva los comentarios TODO, la línea vacía y el saludo. Si ya estás en la unidad 02, no vuelvas a comprobar la entrega de 36 columnas sobre la versión final de 44.
+
+1. Sustituye las dos barras por repeticiones de un signo con * y el entero 36. Ejecuta python3 comprobar.py 2.1.
+2. Aplica center(36) al título sin espacios manuales. Ejecuta python3 comprobar.py 2.2.
+3. Cambia los tres anchos a 44. Ejecuta python3 comprobar.py 2.3 o python3 comprobar.py 2 para validar la entrega completa.
+
+Para los ocho laboratorios usa python3 comprobar.py lab 02.1 hasta 02.8. El desafío adicional se comprueba con python3 comprobar.py lab extra02. Reinicia el servidor local tras actualizar los archivos del curso.

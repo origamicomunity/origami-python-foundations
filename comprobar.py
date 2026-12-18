@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from tests.formato import evaluar_formato, pantalla
 from tests.criterios import evaluar, TITULO, SALUDO
 from tests.laboratorios import OBJETIVOS, evaluar_lab
 
@@ -29,7 +30,7 @@ def ejecutar(archivo):
             return None, "NameError. Escribe print con p minúscula."
         for tipo, aviso in [("SyntaxError", "Revisa las comillas y los paréntesis."),
                             ("NameError", "Revisa si falta encerrar el texto entre comillas."),
-                            ("TypeError", "Comprueba los argumentos de print y los nombres sep y end.")]:
+                            ("TypeError", "Revisa los tipos de los argumentos. Usa un entero para el ancho y un único carácter para el relleno.")]:
             if tipo in proceso.stderr:
                 return None, tipo + ". " + aviso
         return None, "Corrige el error que muestra la terminal."
@@ -38,7 +39,7 @@ def ejecutar(archivo):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -60,17 +61,23 @@ def main():
     huella = hashlib.sha256(archivo.read_bytes()).hexdigest() if archivo.is_file() else None
     salida, aviso = ejecutar(archivo)
     datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
-    for clave in (["1.1", "1.2", "1"] if objetivo in ("1", "1.3") else ["1.1","1.2"] if objetivo=="1.2" else [objetivo]):
+    formato = objetivo in ("2.1","2.2","2.3","2")
+    ancho = 44 if objetivo in ("2","2.3") else 36
+    claves = (["1.1", "1.2", "1"] if objetivo in ("1", "1.3") else ["1.1","1.2"] if objetivo=="1.2" else [objetivo])
+    if formato:
+        claves = ["2.1", "2.2", "2"][:{"2.1":1, "2.2":2}.get(objetivo,3)]
+    for clave in claves:
         criterios = [(salida is not None, aviso)]
         if salida is not None:
-            criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else evaluar(clave, salida))
+            criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else
+                              evaluar_formato(clave, salida, archivo, ancho) if formato else evaluar(clave, salida))
         aprobado = all(ok for ok, _ in criterios)
         datos[clave] = dict(huella=huella, ok=aprobado, intentos=datos.get(clave, {}).get("intentos", 0)+1,
                            pendientes=[t for ok, t in criterios if not ok],
                            criterios=criterios)
     if not aprobado and salida is not None:
         barra = "=" * 36
-        esperado = (OBJETIVOS[args.lab] if args.lab else
+        esperado = (OBJETIVOS[args.lab] if args.lab else pantalla(ancho) if formato else
                     "Python Command Center" if objetivo=="0" else TITULO if objetivo=="1.1" else
                     "\n".join([barra, TITULO, barra]+([] if objetivo=="1.2" else ["", SALUDO])))
         print("Ejemplo válido\n"+esperado+"\nTu salida\n"+(salida or "Sin texto"))
@@ -82,7 +89,7 @@ def main():
     temporal = REGISTRO.with_suffix(".tmp")
     temporal.write_text(contenido, encoding="utf8")
     temporal.replace(REGISTRO)
-    print("Checkpoint superado." if aprobado else "Ajusta main.py y vuelve a comprobar.")
+    print("Checkpoint superado." if aprobado else f"Ajusta {archivo.name} y vuelve a comprobar.")
     return int(not aprobado)
 
 

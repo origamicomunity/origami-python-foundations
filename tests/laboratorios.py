@@ -2,6 +2,15 @@
 import ast
 
 OBJETIVOS = {
+    "02.1": "| OK |",
+    "02.2": "10",
+    "02.3": "------------",
+    "02.4": "[======]",
+    "02.5": "CENTRAL",
+    "02.6": "....OK....",
+    "02.7": "---GO---",
+    "02.8": "14 14",
+    "extra02": "++++++++++\n...LAB....\n++++++++++",
     "01.1": "Centro\nListo\nHola", "01.2": "Abierto\nCerrado",
     "01.3": 'Pulsa "Inicio"', "01.4": "10 + 5\n15", "01.5": "Opciones 5",
     "01.6": "12/11/2026", "01.7": "Modo local\nListo", "01.8": "Inicio\nNone",
@@ -33,7 +42,28 @@ def evaluar_lab(clave, salida, archivo):
     calls = [n.value for n in tree.body if isinstance(n, ast.Expr) and llamada(n.value)]
     def usa(n, key):
         return any(k.arg == key for k in n.keywords)
-    if clave in ("01.1", "01.2", "01.3"):
+    if clave.startswith("02.") or clave=="extra02":
+        args = [a for c in calls for a in c.args]
+        nodos = [n for a in args for n in ast.walk(a)]
+        metodos = [n.func.attr for n in nodos if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute)]
+        ops = [type(n.op) for n in nodos if isinstance(n,ast.BinOp)]
+        medidas = sum(isinstance(n,ast.Call) and getattr(n.func,"id",None)=="len" for n in nodos)
+        textos = [n.value for n in nodos if isinstance(n,ast.Constant) and isinstance(n.value,str)]
+        if clave=="extra02":
+            yield len(calls)==3 and ops.count(ast.Mult)==2 and "center" in metodos, "Usa tres print, dos repeticiones y un centrado."
+            return
+        yield len(calls)==1, "Usa una sola llamada a print."
+        yield {
+            "02.1": (len(args)==1 and esperado in textos, "Escribe los espacios dentro de una sola cadena."),
+            "02.2": (medidas==1 and "MODO LOCAL" in textos, "Mide MODO LOCAL con len."),
+            "02.3": (ast.Mult in ops and "-" in textos, "Repite un guion con *."),
+            "02.4": (len(args)==1 and ast.Mult in ops and ast.Add in ops, "Combina + y * en un argumento."),
+            "02.5": ("Central" in textos and "upper" in metodos, "Aplica upper a Central."),
+            "02.6": ("OK" in textos and "center" in metodos, "Aplica center a OK."),
+            "02.7": ("  GO " in textos and {"strip","center"}<=set(metodos), "Conserva la cadena original y usa strip y center."),
+            "02.8": (medidas==2 and "center" in metodos and ast.Mult in ops and "INICIO" in textos, "Mide ambas expresiones con len.")
+        }[clave]
+    elif clave in ("01.1", "01.2", "01.3"):
         cantidad = 4-int(clave[-1])
         yield len(calls) == cantidad, f"Llamadas directas a print esperadas en este ejercicio · {cantidad}."
     elif clave == "01.4":
