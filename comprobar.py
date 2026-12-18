@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from threading import Timer
+from functools import partial
+from tests.bucles import probar_bucles
 from tests.condicionales import DATOS07, ALTERNATIVAS, probar_menu
 from tests.entrada import DATOS, casos, entrada_prueba, pantalla6, evaluar_entrada
 from tests.operadores import evaluar_operadores, pantalla5, firma_calculo
@@ -14,15 +17,46 @@ from tests.formato import evaluar_formato, pantalla
 from tests.criterios import evaluar, TITULO, SALUDO
 from tests.laboratorios import OBJETIVOS, evaluar_lab
 
+ALTERNATIVAS = {**ALTERNATIVAS, "08.8": [(("5",), "0"), (("X", "5"), "1\nX")]}
 BASE = Path(__file__).resolve().parent
 REGISTRO = BASE / ".curso" / "resultados.json"
 
 
-def ejecutar(archivo, entrada=None):
+def ejecutar_bucle(archivo, entrada):
+    """Interrumpe también un bucle que llena la terminal antes del límite de tiempo."""
+    limite = 65536
+    with subprocess.Popen([sys.executable, str(archivo)], cwd=BASE, stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proceso:
+        reloj = Timer(3, proceso.kill)
+        reloj.start()
+        try:
+            try:
+                with proceso.stdin:
+                    proceso.stdin.write((entrada or "").encode("utf8"))
+            except BrokenPipeError:
+                pass
+            texto = proceso.stdout.read(limite + 1)
+            if len(texto) > limite:
+                proceso.kill()
+                return None, "Demasiada salida. Comprueba que el while pide una opción en cada vuelta."
+            proceso.wait()
+            if not reloj.is_alive():
+                return None, "El programa sigue activo después de tres segundos. Revisa la salida del while."
+        finally:
+            reloj.cancel()
+        salida = texto.decode("utf8", errors="replace").replace("\r\n", "\n")
+        if proceso.returncode:
+            return None, diagnostico(salida)
+        return salida, "El programa termina sin errores."
+
+
+def ejecutar(archivo, entrada=None, limitar=False):
     if sys.version_info < (3, 11):
         return None, "Usa Python 3.11 o posterior."
     if not archivo.is_file():
         return None, f"Falta el archivo {archivo.name}."
+    if limitar:
+        return ejecutar_bucle(archivo, entrada)
     try:
         proceso = subprocess.run([sys.executable, str(archivo)], cwd=BASE,
                                  capture_output=True, input=entrada,
@@ -31,25 +65,30 @@ def ejecutar(archivo, entrada=None):
     except subprocess.TimeoutExpired:
         return None, "El programa sigue activo después de tres segundos."
     if proceso.returncode:
-        print(proceso.stderr)
-        if "name 'Print'" in proceso.stderr:
-            return None, "NameError. Escribe print con p minúscula."
-        for tipo, aviso in [("IndentationError", "Usa cuatro espacios por nivel y alinea cada else con su if."),
-                            ("SyntaxError", "Revisa las comillas y los paréntesis."),
-                            ("NameError", "Revisa las comillas del texto y comprueba que asignaste cada nombre antes de leerlo."),
-                            ("ZeroDivisionError", "Revisa el divisor de /, // o %. Si usas and, comprueba primero que sea distinto de cero."),
-                            ("EOFError", "Faltan respuestas. Revisa si usas un input de más o una prueba de otra unidad."),
-                            ("ValueError", "Revisa el texto antes de convertir. int espera dígitos enteros y float admite punto decimal."),
-                            ("TypeError", "Comprueba los tipos. Usa un entero para repetir o centrar y str para unir números con texto.")]:
-            if tipo in proceso.stderr:
-                return None, tipo + ". " + aviso
-        return None, "Corrige el error que muestra la terminal."
+        return None, diagnostico(proceso.stderr)
     return proceso.stdout, "El programa termina sin errores."
+
+
+def diagnostico(error):
+    print(error)
+    if "name 'Print'" in error:
+        return "NameError. Escribe print con p minúscula."
+    for tipo, aviso in [("IndentationError", "Usa cuatro espacios por nivel y alinea cada else con su if."),
+                        ("SyntaxError", "Revisa las comillas y los paréntesis."),
+                        ("IndexError", "Verifica la longitud de la lista antes de consultar una posición."),
+                        ("NameError", "Revisa las comillas del texto y comprueba que asignaste cada nombre antes de leerlo."),
+                        ("ZeroDivisionError", "Revisa el divisor de /, // o %. Si usas and, comprueba primero que sea distinto de cero."),
+                        ("EOFError", "Faltan respuestas. Revisa si usas un input de más o una prueba de otra unidad."),
+                        ("ValueError", "Revisa el texto antes de convertir. int espera dígitos enteros y float admite punto decimal."),
+                        ("TypeError", "Comprueba los tipos. Usa un entero para repetir o centrar y str para unir números con texto.")]:
+        if tipo in error:
+            return tipo + ". " + aviso
+    return "Corrige el error que muestra la terminal."
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -70,26 +109,28 @@ def main():
     archivo = BASE / ("labs/"+args.lab+".py" if args.lab else "main.py")
     huella = hashlib.sha256(archivo.read_bytes()).hexdigest() if archivo.is_file() else None
     sesion = {"6.1": 1, "6.2": 2, "6.3": 3, "6": 4}.get(objetivo)
-    menu = {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
+    bucles = {"8.1": 1, "8.2": 2, "8.3": 3, "8": 4}.get(objetivo)
+    menu = bucles or {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
     datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
+    ejecutar_prueba = partial(ejecutar, limitar=bool(bucles or (args.lab or "").startswith(("08.", "extra08"))))
     if menu:
-        anterior = datos.get("7.3", {})
+        anterior = datos.get("8.3" if bucles else "7.3", {})
         aprobado = anterior.get("ok", False) and anterior.get("huella") == huella
-        criterios_menu, fallo = probar_menu(archivo, menu, ejecutar, aprobado)
+        criterios_menu, fallo = (probar_bucles if bucles else probar_menu)(archivo, menu, ejecutar_prueba, aprobado)
         salida, aviso = None, ""
     elif sesion:
         salidas = []
         for caso in casos(sesion):
             entrada = entrada_prueba(caso[:1] if sesion == 1 else caso)
-            salida, aviso = ejecutar(archivo, entrada)
+            salida, aviso = ejecutar_prueba(archivo, entrada)
             if salida is None:
                 aviso = f"Sesión de {caso[0]} · {aviso}"
                 break
             salidas.append(salida)
     else:
-        valores = DATOS07.get(args.lab, DATOS.get(args.lab))
+        valores = ["A", "B", "5"] if args.lab == "08.8" else DATOS07.get(args.lab, DATOS.get(args.lab))
         entrada = entrada_prueba(valores) if valores is not None else None
-        salida, aviso = ejecutar(archivo, entrada)
+        salida, aviso = ejecutar_prueba(archivo, entrada)
     formato = objetivo in ("2.1","2.2","2.3","2")
     ancho = 44 if objetivo in ("2","2.3") else 36
     claves = (["1.1", "1.2", "1"] if objetivo in ("1", "1.3") else ["1.1","1.2"] if objetivo=="1.2" else [objetivo])
@@ -120,7 +161,7 @@ def main():
                               evaluar_formato(clave, salida, archivo, ancho) if formato else evaluar(clave, salida))
         if args.lab in ALTERNATIVAS and all(ok for ok, _ in criterios):
             for respuestas, meta in ALTERNATIVAS[args.lab]:
-                real, mensaje = ejecutar(archivo, entrada_prueba(respuestas))
+                real, mensaje = ejecutar_prueba(archivo, entrada_prueba(respuestas))
                 if real is None or real.removesuffix("\n") != meta:
                     criterios.append((False, f"Revisa la otra rama con {respuestas}. Se espera {meta!r}."))
                     salida = real if real is not None else mensaje

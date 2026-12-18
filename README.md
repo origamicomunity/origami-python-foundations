@@ -103,3 +103,14 @@ Continúa en el main.py de la misión 06. Conserva la pregunta del nombre, el ar
 Elige una opción por ejecución de `python3 main.py`. La opción se lee como texto. Para las cantidades utiliza enteros pequeños y para las temperaturas usa punto decimal. En esta unidad se comprueban las opciones desconocidas, los números negativos de piezas y los tamaños de grupo no positivos. La conversión de texto no numérico con int o float todavía puede producir ValueError.
 
 Los ejercicios opcionales están en labs/07.1.py hasta labs/07.8.py y labs/extra07.py. Ejecuta por ejemplo `python3 comprobar.py lab 07.5`. Cuando hay varias ramas, el comprobador también ensaya otras respuestas. Reinicia el servidor si estaba abierto al actualizar el repositorio.
+
+## Unidad 08 · Listas y bucles
+
+Continúa en el mismo archivo de la misión 07. Guarda una copia antes de mover las instrucciones. Ejecuta `python3 main.py` después de cada cambio. Si el menú aparece sin parar, interrumpe el programa con Ctrl+C y revisa dónde quedó la lectura de la opción.
+
+1. **Genera las opciones.** Guarda los cinco textos en la lista opciones. Recorre la lista con for y enumerate desde 1. Mantén la misma salida y una sola elección. Ejecuta python3 comprobar.py 8.1.
+2. **Mantén abierta la sesión.** Usa while en_marcha para repetir el menú, la lectura y las decisiones. Deja el perfil fuera del bucle. Sal con break al elegir 5. Prueba con Ana Sol → 1 → 4 → 5. Ejecuta python3 comprobar.py 8.2.
+3. **Recuerda las acciones.** Crea historial vacío antes del while. Usa continue para descartar opciones desconocidas. Añade a la lista el nombre de cada herramienta abierta, incluso si se repite o pide revisar las cantidades. Al salir muestra el total y la última acción. Para la sesión anterior verás «Acciones: 2» y «Última: Consultar información». Si sales inmediatamente se espera «Acciones: 0» y «Última: Ninguna». Ejecuta python3 comprobar.py 8.3.
+4. **Misión final.** Ejecuta python3 comprobar.py 8 con el archivo aprobado en 8.3. Se prueban seis sesiones independientes. Cada una empieza con un historial vacío.
+
+Los laboratorios van desde labs/08.1.py hasta labs/08.8.py. Prueba con python3 comprobar.py lab 08.1. El desafío adicional está en labs/extra08.py. Reinicia el servidor si estaba abierto al actualizar la carpeta.
