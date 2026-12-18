@@ -13,7 +13,7 @@ from tests.validacion import DATOS10, ALTERNATIVAS10, probar_validacion
 from tests.funciones import probar_funciones
 from tests.bucles import probar_bucles
 from tests.condicionales import DATOS07, ALTERNATIVAS, probar_menu
-from tests.entrada import DATOS, casos, entrada_prueba, pantalla6, evaluar_entrada
+from tests.entrada import DATOS, casos, entrada_prueba, pantalla6, evaluar_entrada, empaquetar_terminal
 from tests.operadores import evaluar_operadores, pantalla5, firma_calculo
 from tests.tipos import evaluar_tipos, pantalla4, firma_perfil
 from tests.variables import evaluar_variables, pantalla3, firma_programa
@@ -202,11 +202,14 @@ def main():
         datos[clave]["firma"] = firma_perfil(archivo)
     if calculo == 3 and aprobado:
         datos[clave]["firma"] = firma_calculo(archivo)
-    if entrega == 4 and aprobado:
+    if (entrega == 4 or sesion == 4) and aprobado:
         try:
-            nombre_zip = empaquetar(BASE, contenidos)
+            nombre_zip = empaquetar_terminal(BASE, huella) if sesion == 4 else empaquetar(BASE, contenidos)
             datos[clave]["archivo_zip"] = nombre_zip
             print("Entrega preparada ·", nombre_zip)
+            if sesion == 4:
+                print("Python Foundations I · Extrae el ZIP en otra carpeta y sigue README.md.")
+                print("Para Foundations II conserva el main.py original y continúa en la unidad 07.")
         except OSError as error:
             aprobado = datos[clave]["ok"] = False
             datos[clave]["pendientes"].append("No se pudo guardar el ZIP. " + str(error))

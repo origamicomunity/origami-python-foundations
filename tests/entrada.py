@@ -109,3 +109,49 @@ def tecnica6(clave, archivo):
     if clave == "06.8":
         return asigna("n", "int(input())") and coincide(prints[0], ["print(n != 0 and 12 % n == 0)"])
     return asigna("destino", "input()") and asigna("cajas", "int(input())") and utiliza("destino", "cajas")
+
+
+def empaquetar_terminal(raiz, huella):
+    """Conservar solo la versión comprobada y una guía, sin archivos de entorno."""
+    from hashlib import sha256
+    from io import BytesIO
+    from zipfile import ZipFile, ZIP_DEFLATED
+
+    archivo = raiz / "main.py"
+    if archivo.is_symlink():
+        raise OSError("Usa un main.py local en la carpeta del proyecto.")
+    codigo = archivo.read_bytes()
+    if sha256(codigo).hexdigest() != huella:
+        raise OSError("El archivo cambió. Vuelve a comprobar 6.3 y 6.")
+    guia = """# Python Foundations I · Terminal interactiva
+
+Extrae el ZIP en una carpeta nueva. Abre la terminal en la carpeta de main.py.
+Necesitas Python 3.11 o posterior. Ejecuta python3 main.py (en Windows, py -3 main.py).
+No necesitas la plataforma ni paquetes adicionales.
+
+Escribe tu nombre, la cantidad de piezas y cuántas van en cada grupo.
+Usa enteros positivos y pulsa Enter después de cada dato.
+Para repetir el informe, vuelve a ejecutar el programa.
+
+| Nombre | Piezas | Por grupo | Grupos completos | Resto |
+| --- | --- | --- | --- | --- |
+"""
+    for nombre, a, b in [*SESIONES, ("Luz", 20, 4)]:
+        guia += f"| {nombre} | {a} | {b} | {a // b} | {a % b} |\n"
+    guia += """
+En Foundations II sigue editando el main.py del repositorio original.
+Conserva este ZIP como copia de tu entrega. No incluye el servidor ni el comprobador.
+"""
+    paquete = BytesIO()
+    with ZipFile(paquete, "w", ZIP_DEFLATED) as z:
+        z.writestr("main.py", codigo)
+        z.writestr("README.md", guia)
+    for i in range(1, 10001):
+        destino = raiz / ("Terminal-Interactiva" + (f"-{i}" if i > 1 else "") + ".zip")
+        try:
+            with destino.open("xb") as f:
+                f.write(paquete.getvalue())
+            return destino.name
+        except FileExistsError:
+            continue
+    raise OSError("Hay demasiadas entregas en esta carpeta.")

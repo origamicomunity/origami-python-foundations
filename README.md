@@ -1,5 +1,7 @@
 # Python Foundations · Proyecto del estudiante
 
+Un mismo proyecto conecta dos cursos. En **Python Foundations I** (00–06) creas una terminal interactiva. En **Python Foundations II** (07–12) la conviertes en una aplicación modular. Conserva la misma carpeta y el mismo servidor.
+
 Abre esta carpeta en VS Code. Necesitas Python 3.11 o posterior. En Windows reemplaza python3 por py -3. El curso se ejecuta localmente. La guía web debe estar disponible en la dirección de plataforma.json. Si tienes el frontend origami-agent-playground, puedes iniciar ambos cursos con npm run local desde ese repositorio. En ese caso, usa el enlace privado de Foundations y pasa a la terminal 2, pues el servidor ya está en ejecución.
 
 ## Terminal 1 · Conexión
@@ -90,6 +92,14 @@ Continúa en el main.py de la misión 05. Debes ver ORIGAMI TERMINAL v2.10, Sofi
 El comprobador envía las respuestas por la entrada estándar. No necesitas escribir nada durante las pruebas automáticas. La salida capturada incluye las preguntas sin el eco de las teclas, por lo que dos preguntas pueden verse juntas. Si aparece EOFError, revisa si el archivo hace más preguntas de las que requiere la prueba.
 
 Cada laboratorio indica qué respuestas introducir. Por ejemplo, ejecuta `python3 labs/06.1.py` y después `python3 comprobar.py lab 06.1`. Hay ocho laboratorios y un desafío en labs/extra06.py. Reinicia el servidor si actualizaste la carpeta mientras estaba en uso.
+
+### Entrega final de Python Foundations I
+
+Una vez aprobado el reto 6.3, ejecuta `python3 comprobar.py 6`. Si las tres sesiones pasan, encontrarás `Terminal-Interactiva.zip` junto a comprobar.py. Las entregas posteriores se numeran. Extrae el archivo en una carpeta nueva, abre esa carpeta y ejecuta `python3 main.py`. Prueba Luz, 20 y 4. Deben aparecer 5 grupos completos y resto 0. Usa solo enteros positivos en esta versión.
+
+## Python Foundations II · Del informe al menú
+
+Vuelve al repositorio original para editar main.py. No reemplaces una versión más avanzada por el ZIP. Si llegas directamente a la segunda parte sin proyecto, abre una copia nueva del repositorio y usa la base de la unidad 07 que ofrece la ficha del curso.
 
 ## Unidad 07 · Condicionales
 
