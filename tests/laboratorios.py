@@ -1,7 +1,17 @@
 """Contrasta la salida real y la técnica pedida en cada laboratorio."""
 import ast
+from .variables import tecnica
 
 OBJETIVOS = {
+    "03.1": "8",
+    "03.2": "nombre Orbita",
+    "03.3": "10",
+    "03.4": "+++++",
+    "03.5": "prueba\nlisto",
+    "03.6": "10",
+    "03.7": "A B",
+    "03.8": "...LAB v2...",
+    "extra03": "Norte -> Sur",
     "02.1": "| OK |",
     "02.2": "10",
     "02.3": "------------",
@@ -36,6 +46,9 @@ def evaluar_lab(clave, salida, archivo):
             numero = next((i for i,(a,b) in enumerate(zip(real.split("\n"),esperado.split("\n")),1) if a!=b),1)
             mensaje = f"La primera diferencia aparece en la línea {numero}. Compara el orden, los signos y las mayúsculas."
     yield coincide, mensaje
+    if clave.startswith("03.") or clave=="extra03":
+        yield tecnica(clave,archivo), "Revisa los nombres indicados, el orden de las asignaciones y qué variables lee print."
+        return
     tree = ast.parse(archivo.read_text(encoding="utf8"))
     def llamada(n):
         return isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'print'

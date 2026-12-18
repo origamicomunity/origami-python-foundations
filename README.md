@@ -38,3 +38,13 @@ Continúa en el mismo main.py después de aprobar la unidad 01. Guarda una copia
 3. Cambia los tres anchos a 44. Ejecuta python3 comprobar.py 2.3 o python3 comprobar.py 2 para validar la entrega completa.
 
 Para los ocho laboratorios usa python3 comprobar.py lab 02.1 hasta 02.8. El desafío adicional se comprueba con python3 comprobar.py lab extra02. Reinicia el servidor local tras actualizar los archivos del curso.
+
+## Unidad 03 · Variables
+
+Conserva el main.py de la unidad 02 con sus cinco llamadas a print y las marcas originales. Guarda una copia si quieres comparar versiones. Las asignaciones van antes del primer print.
+
+1. Define ancho con el entero 44 y úsalo en las dos repeticiones y en center. Ejecuta python3 comprobar.py 3.1.
+2. Define nombre con el título original y version con el texto "1.0". Forma titulo uniendo nombre, " v" y version con +. Centra titulo con ancho. Ejecuta python3 comprobar.py 3.2.
+3. Cambia únicamente los valores iniciales de version a "1.1" y ancho a 48. Ejecuta python3 comprobar.py 3.3 o python3 comprobar.py 3 para comprobar la entrega completa.
+
+Los laboratorios se comprueban con python3 comprobar.py lab 03.1 hasta 03.8 y con python3 comprobar.py lab extra03. Si actualizaste esta carpeta, reinicia el servidor local para que reconozca los archivos nuevos.
