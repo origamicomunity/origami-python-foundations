@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from tests.operadores import evaluar_operadores, pantalla5, firma_calculo
 from tests.tipos import evaluar_tipos, pantalla4, firma_perfil
 from tests.variables import evaluar_variables, pantalla3, firma_programa
 from tests.formato import evaluar_formato, pantalla
@@ -32,6 +33,7 @@ def ejecutar(archivo):
             return None, "NameError. Escribe print con p minúscula."
         for tipo, aviso in [("SyntaxError", "Revisa las comillas y los paréntesis."),
                             ("NameError", "Revisa las comillas del texto y comprueba que asignaste cada nombre antes de leerlo."),
+                            ("ZeroDivisionError", "Revisa el divisor de /, // o %. Si usas and, comprueba primero que sea distinto de cero."),
                             ("ValueError", "Revisa el texto antes de convertir. int espera dígitos enteros y float admite punto decimal."),
                             ("TypeError", "Comprueba los tipos. Usa un entero para repetir o centrar y str para unir números con texto.")]:
             if tipo in proceso.stderr:
@@ -42,7 +44,7 @@ def ejecutar(archivo):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -71,6 +73,9 @@ def main():
         claves = ["2.1", "2.2", "2"][:{"2.1":1, "2.2":2}.get(objetivo,3)]
     etapa = {"3.1":1, "3.2":2, "3.3":3, "3":4}.get(objetivo)
     perfil = {"4.1":1, "4.2":2, "4.3":3, "4":4}.get(objetivo)
+    calculo = {"5.1":1, "5.2":2, "5.3":3, "5":4}.get(objetivo)
+    if calculo:
+        base = datos.get("5.3", {}).get("firma")
     if perfil:
         base = datos.get("4.3", {}).get("firma")
     if etapa:
@@ -80,6 +85,7 @@ def main():
         criterios = [(salida is not None, aviso)]
         if salida is not None:
             criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else
+                              evaluar_operadores(salida, archivo, calculo, base) if calculo else
                               evaluar_tipos(salida, archivo, perfil, base) if perfil else
                               evaluar_variables(clave, salida, archivo, etapa, base) if etapa else
                               evaluar_formato(clave, salida, archivo, ancho) if formato else evaluar(clave, salida))
@@ -93,13 +99,15 @@ def main():
             datos[clave]["firma"] = firma_programa(archivo)
     if perfil == 3 and aprobado:
         datos[clave]["firma"] = firma_perfil(archivo)
+    if calculo == 3 and aprobado:
+        datos[clave]["firma"] = firma_calculo(archivo)
     if not aprobado and salida is not None:
         barra = "=" * 36
-        esperado = (OBJETIVOS[args.lab] if args.lab else pantalla4(perfil) if perfil else pantalla3(etapa) if etapa else pantalla(ancho) if formato else
+        esperado = (OBJETIVOS[args.lab] if args.lab else pantalla5(calculo) if calculo else pantalla4(perfil) if perfil else pantalla3(etapa) if etapa else pantalla(ancho) if formato else
                     "Python Command Center" if objetivo=="0" else TITULO if objetivo=="1.1" else
                     "\n".join([barra, TITULO, barra]+([] if objetivo=="1.2" else ["", SALUDO])))
         print("Ejemplo válido\n"+esperado+"\nTu salida\n"+(salida or "Sin texto"))
-        datos[clave].update(esperado=esperado, obtenido=salida[:2000] if etapa or perfil else salida[:500])
+        datos[clave].update(esperado=esperado, obtenido=salida[:2000] if etapa or perfil or calculo else salida[:500])
     for ok, texto in criterios:
         print("✓" if ok else "· Revisa →", texto)
     contenido = json.dumps(datos, indent=2)

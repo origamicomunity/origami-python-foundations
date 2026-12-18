@@ -60,3 +60,14 @@ Continúa en el mismo main.py tras la misión 03. Al ejecutar `python3 main.py` 
 4. **Misión final.** Prueba qué ocurre si ancho_texto contiene "ancho" o "-3". Después cambia únicamente version, ancho_texto, limite_texto y pausa_texto a "2.10", "064", "08" y "0.75". Ejecuta `python3 main.py` y `python3 comprobar.py 4`. Si necesitas retocar las instrucciones, vuelve a aprobar 4.3 con el perfil inicial.
 
 Los laboratorios opcionales tienen sus propios archivos. Por ejemplo, ejecuta `python3 labs/04.1.py` y `python3 comprobar.py lab 04.1`. Hay ocho laboratorios y un desafío adicional en labs/extra04.py. Reinicia el servidor si estaba en ejecución al actualizar la carpeta.
+
+## Unidad 05 · Operadores
+
+Retoma el main.py de la misión 04 con ORIGAMI TERMINAL v2.10, el límite de 8 operaciones y la sesión activa. Añade la calculadora después del último print. Usa una llamada a print por línea y consulta la salida de cada paso en la guía.
+
+1. **Calcula con dos valores.** Define primero = 10 y segundo = 5. Guarda suma, resta, producto y division. Añade una línea vacía, CALCULADORA, separador, la línea de valores y tus cuatro resultados. Ejecuta `python3 comprobar.py 5.1`.
+2. **Completa las ocho operaciones.** Calcula grupos con //, resto con %, potencia con ** y promedio dividiendo la suma entre dos. Ejecuta `python3 comprobar.py 5.2`.
+3. **Interpreta los resultados.** Compara producto con suma y resto con cero. Usa en_marcha y limite para indicar la disponibilidad. Pide revisión si falta disponibilidad o el reparto deja sobrantes. Aprueba `python3 comprobar.py 5.3` antes de cambiar los datos.
+4. **Misión final.** Cambia solo primero y segundo a 17 y 4. Predice el reparto y ejecuta `python3 main.py` y `python3 comprobar.py 5`. Si necesitas modificar una fórmula, vuelve a aprobar 5.3 con 10 y 5.
+
+El divisor del panel debe ser positivo. Ensaya el caso cero en labs/05.8.py. Para practicar por separado usa `python3 comprobar.py lab 05.1` hasta `05.8` o `extra05`. Reinicia el servidor al actualizar la carpeta.
