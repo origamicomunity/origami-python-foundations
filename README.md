@@ -41,10 +41,11 @@ Para los ocho laboratorios usa python3 comprobar.py lab 02.1 hasta 02.8. El desa
 
 ## Unidad 03 · Variables
 
-Conserva el main.py de la unidad 02 con sus cinco llamadas a print y las marcas originales. Guarda una copia si quieres comparar versiones. Las asignaciones van antes del primer print.
+Continúa en main.py desde el marco de 44 columnas. Abre Práctica en la guía para ver la salida de cada paso. Usa una llamada a print por línea, incluso las vacías.
 
-1. Define ancho con el entero 44 y úsalo en las dos repeticiones y en center. Ejecuta python3 comprobar.py 3.1.
-2. Define nombre con el título original y version con el texto "1.0". Forma titulo uniendo nombre, " v" y version con +. Centra titulo con ancho. Ejecuta python3 comprobar.py 3.2.
-3. Cambia únicamente los valores iniciales de version a "1.1" y ancho a 48. Ejecuta python3 comprobar.py 3.3 o python3 comprobar.py 3 para comprobar la entrega completa.
+1. **Configura tu aplicación.** Define nombre = "PYTHON COMMAND CENTER", version = "1.1", usuario = "Rene", entorno = "Desarrollo" y ancho = 48. Calcula titulo, barra y separador. Centra el título y sustituye el saludo anterior por la ficha del sistema. Ejecuta `python3 comprobar.py 3.1`.
+2. **Simula el arranque.** Muestra estado y modulos con los valores "Iniciando" y 0. Suma uno tras cada mensaje de carga. Reasigna "Operativo" a estado y muestra los valores finales. Ejecuta `python3 comprobar.py 3.2`.
+3. **Personaliza el saludo.** Construye saludo con usuario y completa el cierre. Aprueba `python3 comprobar.py 3.3` antes de continuar. El comprobador guarda una firma local de las instrucciones.
+4. **Misión final.** Cambia solo los cinco valores iniciales a "ORIGAMI TERMINAL", "2.0", "Sofia", "Producción" y 56, en ese orden. Ejecuta `python3 main.py` y `python3 comprobar.py 3`. Si necesitas modificar las instrucciones, vuelve a aprobar 3.3 con los datos originales.
 
 Los laboratorios se comprueban con python3 comprobar.py lab 03.1 hasta 03.8 y con python3 comprobar.py lab extra03. Si actualizaste esta carpeta, reinicia el servidor local para que reconozca los archivos nuevos.

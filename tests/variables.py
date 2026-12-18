@@ -1,12 +1,41 @@
 """Comprueba datos, dependencias y salida sin modificar el archivo del estudiante."""
 import ast
-from .criterios import TITULO, SALUDO
+import hashlib
 
 
-def pantalla3(etapa, signo="="):
-    ancho = 48 if etapa == 3 else 44
-    titulo = TITULO + ("", " v1.0", " v1.1")[etapa-1]
-    return "\n".join([signo*ancho, titulo.center(ancho), signo*ancho, "", SALUDO])
+CONFIG = dict(nombre="PYTHON COMMAND CENTER", version="1.1", usuario="Rene",
+              entorno="Desarrollo", ancho=48)
+NUEVA = dict(nombre="ORIGAMI TERMINAL", version="2.0", usuario="Sofia",
+             entorno="Producción", ancho=56)
+CARGAS = ["herramientas", "configuración", "servicios"]
+
+
+def pantalla3(etapa):
+    datos = NUEVA if etapa == 4 else CONFIG
+    ancho = datos["ancho"]
+    barra = "=" * ancho
+    titulo = datos["nombre"] + " v" + datos["version"]
+    filas = [barra, titulo.center(ancho), barra, "", "INFORMACIÓN DEL SISTEMA", "-" * ancho,
+             "Aplicación : " + datos["nombre"], "Versión    : " + datos["version"],
+             "Usuario    : " + datos["usuario"], "Entorno    : " + datos["entorno"]]
+    if etapa >= 2:
+        filas.extend(["", "INICIANDO SISTEMA", "-" * ancho, "Estado     : Iniciando",
+                      "Módulos    : 0", "", *["Cargando " + c + "..." for c in CARGAS],
+                      "", "Estado     : Operativo", "Módulos    : 3"])
+    if etapa >= 3:
+        filas.extend(["", barra, "Bienvenido, " + datos["usuario"] + ".",
+                      "Tu centro de comandos está listo.", barra])
+    return "\n".join(filas)
+
+
+def firma_programa(archivo):
+    """Compara instrucciones ignorando comentarios, formato y los cinco valores."""
+    arbol = ast.parse(archivo.read_text(encoding="utf8"))
+    for n in arbol.body:
+        if (isinstance(n, ast.Assign) and len(n.targets) == 1
+                and getattr(n.targets[0], "id", None) in CONFIG and isinstance(n.value, ast.Constant)):
+            n.value = ast.Constant(None)
+    return hashlib.sha256(ast.dump(arbol).encode()).hexdigest()
 
 
 def estructura(archivo):
@@ -35,40 +64,73 @@ def partes(n):
     return [getattr(n,"id",None) if isinstance(n,ast.Name) else (getattr(n,"value",None),)]
 
 
-def evaluar_variables(clave, salida, archivo, etapa):
-    datos, prints = estructura(archivo)
-    ancho = 48 if etapa==3 else 44
-    version = "1.1" if etapa==3 else "1.0"
+def evaluar_variables(clave, salida, archivo, etapa, base=None):
+    datos, impresiones = estructura(archivo)
+    esperado = pantalla3(etapa).splitlines()
     filas = salida.splitlines()
-    signo = filas[0][:1] if filas else ""
-    esperadas = pantalla3(etapa,signo).splitlines()
-    yield literal(datos,"ancho",ancho), f"Define ancho una sola vez como el entero {ancho}, sin comillas."
-    yield len(prints)==5 and len(filas)==5, "Usa cinco llamadas a print para las cinco líneas de la unidad 02."
-    if len(prints)!=5 or len(filas)!=5:
-        return
-    def barra(c):
-        if len(c.args)!=1:
+
+    def lee(i, nombre):
+        return i < len(impresiones) and usa(impresiones[i], nombre)
+
+    def valor(nombre):
+        return datos[nombre][0] if len(datos.get(nombre, [])) == 1 else None
+
+    def repite(expr):
+        return (isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Mult)
+                and usa(expr, "ancho"))
+
+    def marco(i, nombre):
+        if i >= len(impresiones) or not impresiones[i].args:
             return False
-        expr=c.args[0]
-        if isinstance(expr,ast.Name) and len(datos.get(expr.id,[]))==1:
-            expr=datos[expr.id][0]
-        return (isinstance(expr,ast.BinOp) and isinstance(expr.op,ast.Mult)
-                and any(getattr(a,"id",None)=="ancho" for a in (expr.left,expr.right)))
-    yield barra(prints[0]) and barra(prints[2]), "Multiplica el símbolo por ancho en las dos barras."
-    yield signo in ("=","-","*") and filas[0]==filas[2]==signo*ancho, f"Las barras deben ser iguales y medir {ancho}."
-    centro=prints[1].args[0] if len(prints[1].args)==1 else None
-    centra=(isinstance(centro,ast.Call) and getattr(centro.func,"attr",None)=="center"
-            and len(centro.args)>=1 and getattr(centro.args[0],"id",None)=="ancho")
-    yield centra, "Usa .center(ancho) dentro del segundo print."
-    yield filas[1]==esperadas[1], f"Revisa el título y sus márgenes. Debe mostrar {esperadas[1].strip()} centrado."
-    yield filas[3:]==esperadas[3:], "Conserva la línea vacía y el saludo de la unidad 02."
-    if clave!="3.1":
-        yield literal(datos,"nombre",TITULO), "Asigna el nombre original sin incluir la versión."
-        yield literal(datos,"version",version), f'Usa version = "{version}" una sola vez, sin la v.'
-        titulos=datos.get("titulo",[])
-        yield (len(titulos)==1 and partes(titulos[0])==["nombre",(" v",),"version"]
-               and centra and getattr(centro.func.value,"id",None)=="titulo"), (
-            'Construye titulo con nombre, el texto " v" y version usando +. Centra titulo en la segunda línea.')
+        expr = impresiones[i].args[0]
+        if etapa < 3 and repite(expr):
+            return True
+        return getattr(expr, "id", None) == nombre and repite(valor(nombre))
+
+    config = NUEVA if etapa == 4 else CONFIG
+    faltan = [k for k, v in config.items() if not literal(datos, k, v)]
+    yield not faltan, ("Revisa las asignaciones de " + ", ".join(faltan) if faltan
+                       else "Configuración centralizada")
+    centro = impresiones[1].args[0] if len(impresiones) > 1 and impresiones[1].args else None
+    centrado = (isinstance(centro, ast.Call) and getattr(centro.func, "attr", None) == "center"
+                and centro.args and getattr(centro.args[0], "id", None) == "ancho")
+    titulo = centro.func.value if centrado else None
+    if getattr(titulo, "id", None) == "titulo":
+        titulo = valor("titulo")
+    elif etapa >= 3:
+        titulo = None
+    yield (titulo is not None and usa(titulo, "nombre") and usa(titulo, "version")
+           and marco(0, "barra") and marco(2, "barra") and marco(5, "separador")), (
+           "Cabecera dinámica · centra el título con ancho y genera las líneas por repetición.")
+    yield (all(lee(i, k) for i, k in enumerate(list(config)[:4], 6))
+           and filas[:10] == esperado[:10] and len(impresiones) == len(esperado) and len(filas) == len(esperado)), "Información del sistema · usa las cuatro variables y alinea las etiquetas."
+    if etapa >= 2:
+        estados = datos.get("estado", [])
+        pasos = datos.get("modulos", [])
+        inicio = (len(impresiones) >= 22 and len(estados) == 2 and len(pasos) == 4
+                  and getattr(estados[0], "value", None) == "Iniciando"
+                  and getattr(pasos[0], "value", None) == 0 and lee(13, "estado") and lee(14, "modulos"))
+        yield inicio and marco(12, "separador") and filas[10:16] == esperado[10:16], (
+            "Estado inicial · muestra estado y modulos antes de la primera carga.")
+        yield (inicio and lee(21, "modulos") and all(
+            partes(paso) == ["modulos", (1,)]
+            and impresiones[i].lineno < paso.lineno < impresiones[i+1].lineno
+            for i, paso in enumerate(pasos[1:], 16))), (
+            "Contador · escribe modulos = modulos + 1 justo después de cada carga.")
+        yield (inicio and pasos[-1].lineno < estados[-1].lineno < impresiones[20].lineno
+               and lee(20, "estado") and filas[16:22] == esperado[16:22]), (
+            "Reasignación · cambia estado a Operativo tras la tercera carga y muestra ambos valores.")
+    if etapa >= 3:
+        yield (valor("saludo") is not None and usa(valor("saludo"), "usuario")
+               and lee(24, "saludo") and marco(23, "barra") and marco(26, "barra")
+               and filas[22:] == esperado[22:]), (
+            "Cierre personalizado · usa saludo con usuario entre dos barras.")
+    if etapa == 4:
+        yield bool(base and base == firma_programa(archivo)), (
+            "Cambio de configuración · conserva las instrucciones aprobadas en 3.3." if base
+            else "Primero aprueba python3 comprobar.py 3.3 con la configuración original.")
+    if len(filas) != len(esperado) or len(impresiones) != len(esperado):
+        yield False, "Compara las líneas con el ejemplo. Usa un print por línea, también para las vacías."
 
 
 def tecnica(clave, archivo):

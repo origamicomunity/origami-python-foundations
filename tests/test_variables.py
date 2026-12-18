@@ -3,31 +3,57 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
-from .variables import evaluar_variables, pantalla3
+from .variables import evaluar_variables, pantalla3, firma_programa, CONFIG, NUEVA
 from visualizer import server
 
 
 class Variables(unittest.TestCase):
-    def test_cambios_de_datos(self):
-        with TemporaryDirectory() as dir:
-            archivo = Path(dir)/"main.py"
-            def probar(ancho, version, etapa, titulo="titulo"):
-                archivo.write_text(f'''ancho = {ancho}
-nombre = "PYTHON COMMAND CENTER"
-version = "{version}"
-titulo = nombre + " v" + version
-print("-" * ancho)
-print({titulo}.center(ancho))
-print("-" * ancho)
-print()
-print("Bienvenido a tu centro de comandos.")
-''',encoding="utf8")
-                criterios = evaluar_variables("3.2" if etapa==2 else "3", pantalla3(etapa, "-"), archivo, etapa)
-                return all(ok for ok,_ in criterios)
-            self.assertTrue(probar(44,"1.0",2))
-            self.assertTrue(probar(48,"1.1",3))
-            self.assertFalse(probar(48,"1.1",3,'"PYTHON COMMAND CENTER v1.1"'))
-            self.assertFalse(probar(48,"1.0",3))
+    def setUp(self):
+        carpeta = TemporaryDirectory()
+        self.addCleanup(carpeta.cleanup)
+        self.archivo = Path(carpeta.name) / "main.py"
+
+    def programa(self, etapa):
+        config = NUEVA if etapa == 4 else CONFIG
+        lineas = [f"{k} = {v!r}" for k, v in config.items()]
+        lineas.extend(['titulo = nombre + " v" + version', 'barra = "=" * ancho',
+                       'separador = "-" * ancho', 'saludo = "Bienvenido, " + usuario + "."'])
+        expresiones = {0:"barra", 1:"titulo.center(ancho)", 2:"barra", 5:"separador",
+                       12:"separador", 23:"barra", 24:"saludo", 26:"barra"}
+        campos = {6:"nombre", 7:"version", 8:"usuario", 9:"entorno",
+                  13:"estado", 14:"modulos", 20:"estado", 21:"modulos"}
+        for i, fila in enumerate(pantalla3(etapa).splitlines()):
+            if i == 13:
+                lineas.extend(['estado = "Iniciando"', 'modulos = 0'])
+            if i == 20:
+                lineas.append('estado = "Operativo"')
+            expr = expresiones.get(i, repr(fila))
+            if i in campos:
+                expr = repr(fila.split(":")[0] + ":") + ", " + campos[i]
+            lineas.append(f"print({expr})")
+            if i in (16, 17, 18):
+                lineas.append("modulos = modulos + 1")
+        return "\n".join(lineas)
+
+    def probar(self, etapa, codigo, base=None):
+        self.archivo.write_text(codigo, encoding="utf8")
+        criterios = evaluar_variables("3", pantalla3(etapa), self.archivo, etapa, base)
+        return all(ok for ok, _ in criterios)
+
+    def test_mision(self):
+        for etapa in (1, 2, 3):
+            self.assertTrue(self.probar(etapa, self.programa(etapa)))
+        base = firma_programa(self.archivo)
+        nuevo = self.programa(4)
+        self.assertFalse(self.probar(4, nuevo))
+        self.assertTrue(self.probar(4, nuevo + "\n# Versión nueva", base))
+        self.assertFalse(self.probar(4, nuevo + "\nx = 1", base))
+
+    def test_salida_sin_variables(self):
+        for antes, despues in [('modulos + 1', '3'), ('print(saludo)', 'print("Bienvenido, Rene.")'),
+                               ('"=" * ancho', '"=" * 48'), ('nombre + " v" + version', '"PYTHON COMMAND CENTER v1.1"')]:
+            with self.subTest(antes=antes):
+                self.assertFalse(self.probar(3, self.programa(3).replace(antes, despues)))
 
     def test_historial(self):
         with TemporaryDirectory() as dir, patch.object(server,"BASE",Path(dir).resolve()):
@@ -35,7 +61,7 @@ print("Bienvenido a tu centro de comandos.")
             (root/"main.py").write_text("ancho = 48")
             (root/".curso").mkdir()
             (root/".curso/resultados.json").write_text(json.dumps({
-                "1":{"ok":True,"huella":"a"}, "2":{"ok":True,"huella":"b"}, "3.1":{"ok":True,"huella":"c"}}))
+                "1":{"ok":True,"huella":"a"}, "2":{"ok":True,"huella":"b"}, "3.1":{"ok":True,"huella":"c","practica":"arranque"}}))
             datos=server.progreso()
             self.assertTrue(datos["1"]["anterior"] and datos["2"]["anterior"])
             self.assertNotIn("anterior",datos["3.1"])

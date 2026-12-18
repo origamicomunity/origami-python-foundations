@@ -59,6 +59,13 @@ def progreso():
             for k in (u+".1",u+".2",u):
                 if datos.get(k,{}).get("ok") and datos[k].get("cambio"):
                     datos[k]["anterior"]=True
+    for i, clave in enumerate(("3.1", "3.2", "3.3", "3")):
+        dato = datos.get(clave, {})
+        if dato.get("practica") != "arranque":
+            datos.pop(clave, None)
+        elif dato.get("ok") and dato.get("cambio") and any(
+                k in datos for k in ("3.1", "3.2", "3.3", "3")[i+1:]):
+            dato["anterior"] = True
     return datos
 
 

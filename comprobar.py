@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from tests.variables import evaluar_variables, pantalla3
+from tests.variables import evaluar_variables, pantalla3, firma_programa
 from tests.formato import evaluar_formato, pantalla
 from tests.criterios import evaluar, TITULO, SALUDO
 from tests.laboratorios import OBJETIVOS, evaluar_lab
@@ -67,26 +67,31 @@ def main():
     claves = (["1.1", "1.2", "1"] if objetivo in ("1", "1.3") else ["1.1","1.2"] if objetivo=="1.2" else [objetivo])
     if formato:
         claves = ["2.1", "2.2", "2"][:{"2.1":1, "2.2":2}.get(objetivo,3)]
-    etapa = {"3.1":1, "3.2":2, "3.3":3, "3":3}.get(objetivo)
+    etapa = {"3.1":1, "3.2":2, "3.3":3, "3":4}.get(objetivo)
     if etapa:
-        claves = ["3.1","3.2","3"][:etapa]
+        claves = [objetivo]
+        base = datos.get("3.3", {}).get("firma")
     for clave in claves:
         criterios = [(salida is not None, aviso)]
         if salida is not None:
             criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else
-                              evaluar_variables(clave, salida, archivo, etapa) if etapa else
+                              evaluar_variables(clave, salida, archivo, etapa, base) if etapa else
                               evaluar_formato(clave, salida, archivo, ancho) if formato else evaluar(clave, salida))
         aprobado = all(ok for ok, _ in criterios)
         datos[clave] = dict(huella=huella, ok=aprobado, intentos=datos.get(clave, {}).get("intentos", 0)+1,
                            pendientes=[t for ok, t in criterios if not ok],
                            criterios=criterios)
+    if etapa:
+        datos[clave]["practica"] = "arranque"
+        if etapa == 3 and aprobado:
+            datos[clave]["firma"] = firma_programa(archivo)
     if not aprobado and salida is not None:
         barra = "=" * 36
         esperado = (OBJETIVOS[args.lab] if args.lab else pantalla3(etapa) if etapa else pantalla(ancho) if formato else
                     "Python Command Center" if objetivo=="0" else TITULO if objetivo=="1.1" else
                     "\n".join([barra, TITULO, barra]+([] if objetivo=="1.2" else ["", SALUDO])))
         print("Ejemplo válido\n"+esperado+"\nTu salida\n"+(salida or "Sin texto"))
-        datos[clave].update(esperado=esperado, obtenido=salida[:500])
+        datos[clave].update(esperado=esperado, obtenido=salida[:2000] if etapa else salida[:500])
     for ok, texto in criterios:
         print("✓" if ok else "· Revisa →", texto)
     contenido = json.dumps(datos, indent=2)
