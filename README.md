@@ -114,3 +114,16 @@ Continúa en el mismo archivo de la misión 07. Guarda una copia antes de mover 
 4. **Misión final.** Ejecuta python3 comprobar.py 8 con el archivo aprobado en 8.3. Se prueban seis sesiones independientes. Cada una empieza con un historial vacío.
 
 Los laboratorios van desde labs/08.1.py hasta labs/08.8.py. Prueba con python3 comprobar.py lab 08.1. El desafío adicional está en labs/extra08.py. Reinicia el servidor si estaba abierto al actualizar la carpeta.
+
+## Unidad 09 · Funciones
+
+Parte de la misión 08 aprobada. Guarda una copia de main.py y ejecuta una vez la sesión Inés → x → 3 → 25 → 5. Debes ver la opción inválida, la temperatura en Fahrenheit y una única acción registrada. Conserva esa salida durante los tres retos.
+
+1. **Menú y saludo.** Tras el perfil y antes del bucle define mostrar_menu(opciones) para imprimir la línea vacía, el título y las opciones numeradas. Define saludar(nombre) para devolver el texto del saludo. Llama a la primera al empezar cada vuelta y muestra el retorno de la segunda en la opción 1. Ejecuta python3 comprobar.py 9.1.
+2. **Temperatura.** Define convertir(celsius) para devolver el número en Fahrenheit. Mantén la lectura y la impresión en la opción 3. Ejecuta python3 comprobar.py 9.2.
+3. **Calculadora.** Define calcular(a, b). Devuelve None si a es negativo o b no es positivo. Para el resto devuelve una lista con la suma, resta, producto, división, grupos completos, resto, potencia y promedio. En la opción 2 comprueba el retorno antes de desempaquetarlo. Conserva los indicadores y el informe. Ejecuta python3 comprobar.py 9.3.
+4. **Misión final.** Ejecuta python3 comprobar.py 9 sobre el mismo archivo. Si lo editas, comprueba de nuevo 9.3.
+
+El comprobador ejecuta cada definición por separado en un proceso temporal. Usa solo los parámetros dentro de las funciones y deja las llamadas a input en el programa principal. Después se prueban las seis sesiones de la unidad 08. No agregues las llamadas de ejemplo a main.py.
+
+Los ocho laboratorios están en labs/09.1.py a labs/09.8.py. Por ejemplo, ejecuta python3 labs/09.4.py y después python3 comprobar.py lab 09.4. Para el desafío opcional de historial usa python3 comprobar.py lab extra09. Reinicia el servidor si estaba abierto al actualizar el repositorio.

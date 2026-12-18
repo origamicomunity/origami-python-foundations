@@ -7,6 +7,7 @@ import subprocess
 import sys
 from threading import Timer
 from functools import partial
+from tests.funciones import probar_funciones
 from tests.bucles import probar_bucles
 from tests.condicionales import DATOS07, ALTERNATIVAS, probar_menu
 from tests.entrada import DATOS, casos, entrada_prueba, pantalla6, evaluar_entrada
@@ -88,7 +89,7 @@ def diagnostico(error):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "9", "9.1", "9.2", "9.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -110,13 +111,14 @@ def main():
     huella = hashlib.sha256(archivo.read_bytes()).hexdigest() if archivo.is_file() else None
     sesion = {"6.1": 1, "6.2": 2, "6.3": 3, "6": 4}.get(objetivo)
     bucles = {"8.1": 1, "8.2": 2, "8.3": 3, "8": 4}.get(objetivo)
-    menu = bucles or {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
+    funciones = {"9.1": 1, "9.2": 2, "9.3": 3, "9": 4}.get(objetivo)
+    menu = funciones or bucles or {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
     datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
-    ejecutar_prueba = partial(ejecutar, limitar=bool(bucles or (args.lab or "").startswith(("08.", "extra08"))))
+    ejecutar_prueba = partial(ejecutar, limitar=bool(funciones or bucles or (args.lab or "").startswith(("08.", "extra08", "09.", "extra09"))))
     if menu:
-        anterior = datos.get("8.3" if bucles else "7.3", {})
+        anterior = datos.get("9.3" if funciones else "8.3" if bucles else "7.3", {})
         aprobado = anterior.get("ok", False) and anterior.get("huella") == huella
-        criterios_menu, fallo = (probar_bucles if bucles else probar_menu)(archivo, menu, ejecutar_prueba, aprobado)
+        criterios_menu, fallo = (probar_funciones if funciones else probar_bucles if bucles else probar_menu)(archivo, menu, ejecutar_prueba, aprobado)
         salida, aviso = None, ""
     elif sesion:
         salidas = []
