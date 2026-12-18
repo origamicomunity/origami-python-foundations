@@ -1,0 +1,90 @@
+"""Ejecuta main.py localmente. La web recibe criterios, nunca el código del alumno."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tests.criterios import evaluar, TITULO, SALUDO
+from tests.laboratorios import OBJETIVOS, evaluar_lab
+
+BASE = Path(__file__).resolve().parent
+REGISTRO = BASE / ".curso" / "resultados.json"
+
+
+def ejecutar(archivo):
+    if sys.version_info < (3, 11):
+        return None, "Usa Python 3.11 o posterior."
+    if not archivo.is_file():
+        return None, f"Falta el archivo {archivo.name}."
+    try:
+        proceso = subprocess.run([sys.executable, str(archivo)], cwd=BASE,
+                                 capture_output=True, stdin=subprocess.DEVNULL,
+                                 timeout=3, encoding="utf-8", errors="replace")
+    except subprocess.TimeoutExpired:
+        return None, "El programa sigue activo después de tres segundos."
+    if proceso.returncode:
+        print(proceso.stderr)
+        if "name 'Print'" in proceso.stderr:
+            return None, "NameError. Escribe print con p minúscula."
+        for tipo, aviso in [("SyntaxError", "Revisa las comillas y los paréntesis."),
+                            ("NameError", "Revisa si falta encerrar el texto entre comillas."),
+                            ("TypeError", "Comprueba los argumentos de print y los nombres sep y end.")]:
+            if tipo in proceso.stderr:
+                return None, tipo + ". " + aviso
+        return None, "Corrige el error que muestra la terminal."
+    return proceso.stdout, "El programa termina sin errores."
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "lab"])
+    parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
+    args = parser.parse_args()
+    if args.unidad=="entorno":
+        requisitos=[(sys.version_info >= (3,11),"Python 3.11+")]
+        requisitos.extend(((BASE/f).is_file(), f) for f in ("main.py","plataforma.json","visualizer/server.py",*[f"labs/{k}.py" for k in OBJETIVOS]))
+        for ok,nombre in requisitos:
+            print("✓" if ok else "Falta",nombre)
+        return int(not all(ok for ok,_ in requisitos))
+    if args.unidad=="ver" and args.lab=="1":
+        salida,aviso=ejecutar(BASE/"main.py")
+        print(salida if salida is not None else aviso)
+        return int(salida is None)
+    if args.unidad=="ver" or args.lab=="1":
+        parser.error("Usa python3 comprobar.py ver 1")
+    if (args.unidad=="lab") != bool(args.lab):
+        parser.error("Ejemplo de laboratorio · python3 comprobar.py lab 01.4")
+    objetivo = "lab-"+args.lab if args.lab else args.unidad
+    archivo = BASE / ("labs/"+args.lab+".py" if args.lab else "main.py")
+    huella = hashlib.sha256(archivo.read_bytes()).hexdigest() if archivo.is_file() else None
+    salida, aviso = ejecutar(archivo)
+    datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
+    for clave in (["1.1", "1.2", "1"] if objetivo in ("1", "1.3") else ["1.1","1.2"] if objetivo=="1.2" else [objetivo]):
+        criterios = [(salida is not None, aviso)]
+        if salida is not None:
+            criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else evaluar(clave, salida))
+        aprobado = all(ok for ok, _ in criterios)
+        datos[clave] = dict(huella=huella, ok=aprobado, intentos=datos.get(clave, {}).get("intentos", 0)+1,
+                           pendientes=[t for ok, t in criterios if not ok],
+                           criterios=criterios)
+    if not aprobado and salida is not None:
+        barra = "=" * 36
+        esperado = (OBJETIVOS[args.lab] if args.lab else
+                    "Python Command Center" if objetivo=="0" else TITULO if objetivo=="1.1" else
+                    "\n".join([barra, TITULO, barra]+([] if objetivo=="1.2" else ["", SALUDO])))
+        print("Ejemplo válido\n"+esperado+"\nTu salida\n"+(salida or "Sin texto"))
+        datos[clave].update(esperado=esperado, obtenido=salida[:500])
+    for ok, texto in criterios:
+        print("✓" if ok else "· Revisa →", texto)
+    contenido = json.dumps(datos, indent=2)
+    REGISTRO.parent.mkdir(exist_ok=True)
+    temporal = REGISTRO.with_suffix(".tmp")
+    temporal.write_text(contenido, encoding="utf8")
+    temporal.replace(REGISTRO)
+    print("Checkpoint superado." if aprobado else "Ajusta main.py y vuelve a comprobar.")
+    return int(not aprobado)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
