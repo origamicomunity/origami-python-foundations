@@ -149,3 +149,14 @@ Trabaja en la carpeta del proyecto. Conserva una copia de la misión 10 antes de
 4. **Misión final.** Ejecuta `python3 comprobar.py 11` con los mismos cinco archivos. Se repiten las siete sesiones de la 10. Si editas un archivo, vuelve a comprobar 11.3.
 
 Los laboratorios opcionales van de `labs/11.1.py` a `labs/11.8.py`. Puedes probar el primero con `python3 comprobar.py lab 11.1` y el desafío adicional con `python3 comprobar.py lab extra11`.
+
+## Unidad 12 · Entrega final
+
+Conserva los archivos de la unidad 11 en la raíz. El proyecto independiente se prepara dentro de `entrega/`. Si actualizaste el repositorio con el servidor abierto, reinícialo para que pueda mostrar los siete archivos nuevos.
+
+1. **Paquete.** Copia el contenido de main.py a `entrega/centro/__main__.py` y los módulos de menú, operaciones y validaciones a la misma carpeta. Deja `__init__.py` en silencio y usa importaciones relativas como `from .menu import mostrar_menu, saludar`. Dentro de entrega ejecuta `python3 -m centro`. Prueba Ana → 1 → 2 → 8 → 2 → 3 → 25 → 4 → 5. Desde la raíz ejecuta `python3 comprobar.py 12.1`.
+2. **Pruebas.** Adapta las importaciones de pruebas.py en centro. Conserva los seis assert de la 11 y añade `assert convertir(0) == 32` y `assert calcular(8, 2)[4] == 4` antes del mensaje final. Desde entrega ejecuta `python3 -m centro.pruebas` y después `python3 -m centro`. Prueba Leo → 1 → x → 2 → 8 → 0 → 3 → frío → 3 → 0 → 5. Desde la raíz ejecuta `python3 comprobar.py 12.2`.
+3. **Documentación.** Completa las cuatro secciones de `entrega/README.md` con la versión mínima de Python, el directorio de trabajo, ambos comandos y la sesión de Ana con su cierre Acciones: 4. Ejecuta `python3 comprobar.py 12.3` en la raíz.
+4. **Misión final.** Ejecuta `python3 comprobar.py 12` desde la raíz con los mismos siete archivos aprobados. Si todo pasa, encontrarás un ZIP junto a comprobar.py. Se conserva cualquier entrega anterior. Extrae el archivo nuevo en otra carpeta, sigue el README y prueba una salida inmediata. El comprobador no publica el archivo.
+
+Hay ocho laboratorios opcionales desde `labs/12.1.py` hasta `labs/12.8.py` y un desafío adicional en `labs/extra12.py`. Ejemplo de prueba desde la raíz del repositorio · `python3 comprobar.py lab 12.1`.

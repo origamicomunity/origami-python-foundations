@@ -15,7 +15,10 @@ CONFIG = json.loads((BASE/"plataforma.json").read_text(encoding="utf8"))
 CURSO = CONFIG["curso"]
 ARCHIVOS = {"main": "main.py", "extra": "labs/extra.py"}
 ARCHIVOS.update({nombre: nombre + ".py" for nombre in ("operaciones", "menu", "validaciones", "pruebas")})
-for unidad in range(1, 12):
+ARCHIVOS.update({f"final-{nombre}": f"entrega/centro/{nombre}.py" for nombre in
+                 ("__init__", "__main__", "menu", "operaciones", "validaciones", "pruebas")})
+ARCHIVOS["final-readme"] = "entrega/README.md"
+for unidad in range(1, 13):
     for numero in range(1, 9):
         clave = f"{unidad:02}.{numero}"
         ARCHIVOS[clave] = f"labs/{clave}.py"
@@ -69,9 +72,9 @@ def progreso():
     for clave in ("3.1", "3.2", "3.3", "3"):
         if datos.get(clave, {}).get("practica") != "arranque":
             datos.pop(clave, None)
-    for u in range(1, 12):
+    for u in range(1, 13):
         pasos = [f"{u}.1", f"{u}.2", *([f"{u}.3"] if u >= 3 else []), str(u)]
-        posterior = any(k.split(".")[0] in {str(v) for v in range(u+1, 12)} for k in datos)
+        posterior = any(k.split(".")[0] in {str(v) for v in range(u+1, 13)} for k in datos)
         for i, clave in enumerate(pasos):
             dato = datos.get(clave, {})
             avanzado = u >= 3 and any(k in datos for k in pasos[i+1:])
@@ -121,7 +124,7 @@ def manejador(token,origen):
                 if ruta=="/api/servidor":
                     return self.enviar(200,dict(curso=CURSO,api=1))
                 if ruta=="/api/curso/retos":
-                    return self.enviar(200,dict(archivos=ARCHIVOS,retos=["1.1","1.2","1.3","2.1","2.2","2.3","3.1","3.2","3.3","4.1","4.2","4.3","5.1","5.2","5.3","6.1","6.2","6.3","7.1","7.2","7.3","8.1","8.2","8.3","9.1","9.2","9.3","10.1","10.2","10.3","11.1","11.2","11.3"]))
+                    return self.enviar(200,dict(archivos=ARCHIVOS,retos=["1.1","1.2","1.3","2.1","2.2","2.3","3.1","3.2","3.3","4.1","4.2","4.3","5.1","5.2","5.3","6.1","6.2","6.3","7.1","7.2","7.3","8.1","8.2","8.3","9.1","9.2","9.3","10.1","10.2","10.3","11.1","11.2","11.3","12.1","12.2","12.3"]))
                 if ruta=="/api/curso/progreso":
                     return self.enviar(200,progreso())
                 if ruta.startswith("/api/curso/codigo/"):

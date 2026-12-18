@@ -7,6 +7,7 @@ import subprocess
 import sys
 from threading import Timer
 from functools import partial
+from tests.entrega import leer_entrega, firmas, probar_entrega, empaquetar
 from tests.calidad import probar_calidad, huella11
 from tests.validacion import DATOS10, ALTERNATIVAS10, probar_validacion
 from tests.funciones import probar_funciones
@@ -25,10 +26,11 @@ BASE = Path(__file__).resolve().parent
 REGISTRO = BASE / ".curso" / "resultados.json"
 
 
-def ejecutar_bucle(archivo, entrada):
+def ejecutar_bucle(archivo, entrada, args=None):
     """Interrumpe también un bucle que llena la terminal antes del límite de tiempo."""
     limite = 65536
-    with subprocess.Popen([sys.executable, str(archivo)], cwd=BASE, stdin=subprocess.PIPE,
+    orden = [sys.executable, "-B", *(args or [str(archivo)])]
+    with subprocess.Popen(orden, cwd=archivo if args else BASE, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proceso:
         reloj = Timer(3, proceso.kill)
         reloj.start()
@@ -91,7 +93,7 @@ def diagnostico(error):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "9", "9.1", "9.2", "9.3", "10", "10.1", "10.2", "10.3", "11", "11.1", "11.2", "11.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "9", "9.1", "9.2", "9.3", "10", "10.1", "10.2", "10.3", "11", "11.1", "11.2", "11.3", "12", "12.1", "12.2", "12.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -115,13 +117,26 @@ def main():
     bucles = {"8.1": 1, "8.2": 2, "8.3": 3, "8": 4}.get(objetivo)
     funciones = {"9.1": 1, "9.2": 2, "9.3": 3, "9": 4}.get(objetivo)
     validacion = {"10.1": 1, "10.2": 2, "10.3": 3, "10": 4}.get(objetivo)
+    entrega = {"12.1": 1, "12.2": 2, "12.3": 3, "12": 4}.get(objetivo)
     calidad = {"11.1": 1, "11.2": 2, "11.3": 3, "11": 4}.get(objetivo)
     if calidad:
         huella = huella11(BASE, calidad)
     menu = calidad or validacion or funciones or bucles or {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
     datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
-    ejecutar_prueba = partial(ejecutar, limitar=bool(calidad or validacion or funciones or bucles or (args.lab or "").startswith(("08.", "extra08", "09.", "extra09", "10.", "extra10", "11.", "extra11"))))
-    if menu:
+    ejecutar_prueba = partial(ejecutar, limitar=bool(calidad or validacion or funciones or bucles or (args.lab or "").startswith(("08.", "extra08", "09.", "extra09", "10.", "extra10", "11.", "extra11", "12.", "extra12"))))
+    if entrega:
+        salida, aviso, fallo = None, "", None
+        try:
+            contenidos = leer_entrega(BASE, entrega)
+            huella = firmas(contenidos)
+            anterior = datos.get("12.3", {})
+            misma = anterior.get("ok") and anterior.get("huella") == huella
+            criterios_menu, fallo = probar_entrega(contenidos, entrega,
+                lambda carpeta, args, entrada: ejecutar_bucle(carpeta, entrada, args), bool(misma))
+        except (ValueError, OSError) as error:
+            huella = None
+            criterios_menu = [(False, str(error))]
+    elif menu:
         anterior = datos.get("11.3" if calidad else "10.3" if validacion else "9.3" if funciones else "8.3" if bucles else "7.3", {})
         aprobado = anterior.get("ok", False) and anterior.get("huella") == huella
         criterios_menu, fallo = (probar_calidad if calidad else probar_validacion if validacion else probar_funciones if funciones else probar_bucles if bucles else probar_menu)(archivo, menu, ejecutar_prueba, aprobado)
@@ -159,7 +174,7 @@ def main():
         base = datos.get("3.3", {}).get("firma")
     esperado_lab = OBJETIVOS.get(args.lab)
     for clave in claves:
-        criterios = criterios_menu if menu else [(salida is not None, aviso)]
+        criterios = criterios_menu if menu or entrega else [(salida is not None, aviso)]
         if salida is not None:
             criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else
                               evaluar_entrada(archivo, sesion, salidas, misma_version) if sesion else
@@ -187,7 +202,16 @@ def main():
         datos[clave]["firma"] = firma_perfil(archivo)
     if calculo == 3 and aprobado:
         datos[clave]["firma"] = firma_calculo(archivo)
-    if menu and fallo:
+    if entrega == 4 and aprobado:
+        try:
+            nombre_zip = empaquetar(BASE, contenidos)
+            datos[clave]["archivo_zip"] = nombre_zip
+            print("Entrega preparada ·", nombre_zip)
+        except OSError as error:
+            aprobado = datos[clave]["ok"] = False
+            datos[clave]["pendientes"].append("No se pudo guardar el ZIP. " + str(error))
+            criterios[0] = (False, datos[clave]["pendientes"][-1])
+    if (menu or entrega) and fallo:
         caso, esperado, obtenido = fallo
         print("Sesión", caso, "\nEjemplo válido\n" + esperado + "\nTu salida\n" + obtenido[:2000])
         datos[clave].update(esperado=esperado, obtenido=obtenido[:2000])
@@ -211,7 +235,7 @@ def main():
     temporal = REGISTRO.with_suffix(".tmp")
     temporal.write_text(contenido, encoding="utf8")
     temporal.replace(REGISTRO)
-    destino = "los archivos del proyecto" if calidad else archivo.name
+    destino = "los archivos del proyecto" if calidad or entrega else archivo.name
     print("Checkpoint superado." if aprobado else f"Ajusta {destino} y vuelve a comprobar.")
     return int(not aprobado)
 
