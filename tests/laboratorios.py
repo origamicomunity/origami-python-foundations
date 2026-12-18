@@ -4,8 +4,18 @@ from .variables import tecnica
 from .tipos import tecnica4
 from .operadores import tecnica5
 from .entrada import tecnica6
+from .condicionales import tecnica7
 
 OBJETIVOS = {
+    "07.1": 'Revisar\nFin',
+    "07.2": 'Calcular',
+    "07.3": 'Inicio\nDatos\nFin',
+    "07.4": 'Revisar',
+    "07.5": 'Adiós',
+    "07.6": 'Visitante',
+    "07.7": 'Revisar',
+    "07.8": 'Revisar',
+    "extra07": 'Normal',
     "06.1": 'Inicio\nFin',
     "06.2": 'Ciudad: Lima',
     "06.3": 'Leo\nHola, Leo',
@@ -76,6 +86,9 @@ def evaluar_lab(clave, salida, archivo):
             numero = next((i for i,(a,b) in enumerate(zip(real.split("\n"),esperado.split("\n")),1) if a!=b),1)
             mensaje = f"La primera diferencia aparece en la línea {numero}. Compara el orden, los signos y las mayúsculas."
     yield coincide, mensaje
+    if clave.startswith("07.") or clave == "extra07":
+        yield tecnica7(clave, archivo), "Revisa la sangría, la condición y las ramas de la consigna."
+        return
     if clave.startswith("06.") or clave == "extra06":
         yield tecnica6(clave, archivo), "Comprueba la cantidad de lecturas, los nombres y las conversiones indicadas."
         return

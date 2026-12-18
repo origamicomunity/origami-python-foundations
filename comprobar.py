@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from tests.condicionales import DATOS07, ALTERNATIVAS, probar_menu
 from tests.entrada import DATOS, casos, entrada_prueba, pantalla6, evaluar_entrada
 from tests.operadores import evaluar_operadores, pantalla5, firma_calculo
 from tests.tipos import evaluar_tipos, pantalla4, firma_perfil
@@ -33,7 +34,8 @@ def ejecutar(archivo, entrada=None):
         print(proceso.stderr)
         if "name 'Print'" in proceso.stderr:
             return None, "NameError. Escribe print con p minúscula."
-        for tipo, aviso in [("SyntaxError", "Revisa las comillas y los paréntesis."),
+        for tipo, aviso in [("IndentationError", "Usa cuatro espacios por nivel y alinea cada else con su if."),
+                            ("SyntaxError", "Revisa las comillas y los paréntesis."),
                             ("NameError", "Revisa las comillas del texto y comprueba que asignaste cada nombre antes de leerlo."),
                             ("ZeroDivisionError", "Revisa el divisor de /, // o %. Si usas and, comprueba primero que sea distinto de cero."),
                             ("EOFError", "Faltan respuestas. Revisa si usas un input de más o una prueba de otra unidad."),
@@ -47,7 +49,7 @@ def ejecutar(archivo, entrada=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -68,7 +70,14 @@ def main():
     archivo = BASE / ("labs/"+args.lab+".py" if args.lab else "main.py")
     huella = hashlib.sha256(archivo.read_bytes()).hexdigest() if archivo.is_file() else None
     sesion = {"6.1": 1, "6.2": 2, "6.3": 3, "6": 4}.get(objetivo)
-    if sesion:
+    menu = {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
+    datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
+    if menu:
+        anterior = datos.get("7.3", {})
+        aprobado = anterior.get("ok", False) and anterior.get("huella") == huella
+        criterios_menu, fallo = probar_menu(archivo, menu, ejecutar, aprobado)
+        salida, aviso = None, ""
+    elif sesion:
         salidas = []
         for caso in casos(sesion):
             entrada = entrada_prueba(caso[:1] if sesion == 1 else caso)
@@ -78,9 +87,9 @@ def main():
                 break
             salidas.append(salida)
     else:
-        entrada = entrada_prueba(DATOS[args.lab]) if args.lab in DATOS else None
+        valores = DATOS07.get(args.lab, DATOS.get(args.lab))
+        entrada = entrada_prueba(valores) if valores is not None else None
         salida, aviso = ejecutar(archivo, entrada)
-    datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
     formato = objetivo in ("2.1","2.2","2.3","2")
     ancho = 44 if objetivo in ("2","2.3") else 36
     claves = (["1.1", "1.2", "1"] if objetivo in ("1", "1.3") else ["1.1","1.2"] if objetivo=="1.2" else [objetivo])
@@ -99,8 +108,9 @@ def main():
     if etapa:
         claves = [objetivo]
         base = datos.get("3.3", {}).get("firma")
+    esperado_lab = OBJETIVOS.get(args.lab)
     for clave in claves:
-        criterios = [(salida is not None, aviso)]
+        criterios = criterios_menu if menu else [(salida is not None, aviso)]
         if salida is not None:
             criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else
                               evaluar_entrada(archivo, sesion, salidas, misma_version) if sesion else
@@ -108,6 +118,14 @@ def main():
                               evaluar_tipos(salida, archivo, perfil, base) if perfil else
                               evaluar_variables(clave, salida, archivo, etapa, base) if etapa else
                               evaluar_formato(clave, salida, archivo, ancho) if formato else evaluar(clave, salida))
+        if args.lab in ALTERNATIVAS and all(ok for ok, _ in criterios):
+            for respuestas, meta in ALTERNATIVAS[args.lab]:
+                real, mensaje = ejecutar(archivo, entrada_prueba(respuestas))
+                if real is None or real.removesuffix("\n") != meta:
+                    criterios.append((False, f"Revisa la otra rama con {respuestas}. Se espera {meta!r}."))
+                    salida = real if real is not None else mensaje
+                    esperado_lab = meta
+                    break
         aprobado = all(ok for ok, _ in criterios)
         datos[clave] = dict(huella=huella, ok=aprobado, intentos=datos.get(clave, {}).get("intentos", 0)+1,
                            pendientes=[t for ok, t in criterios if not ok],
@@ -120,9 +138,13 @@ def main():
         datos[clave]["firma"] = firma_perfil(archivo)
     if calculo == 3 and aprobado:
         datos[clave]["firma"] = firma_calculo(archivo)
+    if menu and fallo:
+        caso, esperado, obtenido = fallo
+        print("Sesión", caso, "\nEjemplo válido\n" + esperado + "\nTu salida\n" + obtenido[:2000])
+        datos[clave].update(esperado=esperado, obtenido=obtenido[:2000])
     if not aprobado and salida is not None:
         barra = "=" * 36
-        esperado = (OBJETIVOS[args.lab] if args.lab else pantalla5(calculo) if calculo else pantalla4(perfil) if perfil else pantalla3(etapa) if etapa else pantalla(ancho) if formato else
+        esperado = (esperado_lab if args.lab else pantalla5(calculo) if calculo else pantalla4(perfil) if perfil else pantalla3(etapa) if etapa else pantalla(ancho) if formato else
                     "Python Command Center" if objetivo=="0" else TITULO if objetivo=="1.1" else
                     "\n".join([barra, TITULO, barra]+([] if objetivo=="1.2" else ["", SALUDO])))
         if sesion:

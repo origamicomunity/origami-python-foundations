@@ -90,3 +90,16 @@ Continúa en el main.py de la misión 05. Debes ver ORIGAMI TERMINAL v2.10, Sofi
 El comprobador envía las respuestas por la entrada estándar. No necesitas escribir nada durante las pruebas automáticas. La salida capturada incluye las preguntas sin el eco de las teclas, por lo que dos preguntas pueden verse juntas. Si aparece EOFError, revisa si el archivo hace más preguntas de las que requiere la prueba.
 
 Cada laboratorio indica qué respuestas introducir. Por ejemplo, ejecuta `python3 labs/06.1.py` y después `python3 comprobar.py lab 06.1`. Hay ocho laboratorios y un desafío en labs/extra06.py. Reinicia el servidor si actualizaste la carpeta mientras estaba en uso.
+
+## Unidad 07 · Condicionales
+
+Continúa en el main.py de la misión 06. Conserva la pregunta del nombre, el arranque y la ficha hasta Hay comando. Guarda una copia del bloque que empieza con la lectura de primero y termina en el informe. Vas a colocarlo dentro del menú.
+
+1. **Abre el menú.** Tras una línea vacía, muestra MENÚ, 1. Saludar y 5. Salir en líneas separadas. Lee `opcion = input("Opción: ")`. Usa una cadena if, elif y else para el saludo personalizado, la despedida y el mensaje de opción inválida. Ejecuta `python3 comprobar.py 7.1`.
+2. **Protege la calculadora.** Añade 2. Calcular y mueve dentro de esa rama las preguntas Piezas y Por grupo. Usa un if interior para aceptar primero >= 0 y segundo > 0 antes de calcular. Si no se cumple, muestra «Revisa las cantidades.». Ejecuta `python3 comprobar.py 7.2`.
+3. **Añade dos herramientas.** Completa el menú con 3. Convertir temperatura y 4. Consultar información. Lee celsius con float y calcula fahrenheit a partir de celsius. En la opción 4 reutiliza titulo y resumen. Aprueba `python3 comprobar.py 7.3` antes de la misión.
+4. **Misión final.** Ejecuta `python3 comprobar.py 7` para comprobar once sesiones del mismo archivo. Si editas el programa vuelve a pasar 7.3. La guía muestra las respuestas de prueba y las salidas esperadas.
+
+Elige una opción por ejecución de `python3 main.py`. La opción se lee como texto. Para las cantidades utiliza enteros pequeños y para las temperaturas usa punto decimal. En esta unidad se comprueban las opciones desconocidas, los números negativos de piezas y los tamaños de grupo no positivos. La conversión de texto no numérico con int o float todavía puede producir ValueError.
+
+Los ejercicios opcionales están en labs/07.1.py hasta labs/07.8.py y labs/extra07.py. Ejecuta por ejemplo `python3 comprobar.py lab 07.5`. Cuando hay varias ramas, el comprobador también ensaya otras respuestas. Reinicia el servidor si estaba abierto al actualizar el repositorio.
