@@ -7,8 +7,11 @@ from .entrada import tecnica6
 from .condicionales import tecnica7
 from .bucles import tecnica8
 from .funciones import tecnica9
+from .validacion import tecnica10
 
 OBJETIVOS = {
+    "10.1":"7", "10.2":"-2.5", "10.3":"Error", "10.4":"8", "10.5":"0",
+    "10.6":"2\n5", "10.7":"Revisar", "10.8":"2", "extra10":"4",
     "09.1": 'Listo\nListo',
     "09.2": 'Uno\nDos',
     "09.3": '===\n=====',
@@ -106,6 +109,9 @@ def evaluar_lab(clave, salida, archivo):
             numero = next((i for i,(a,b) in enumerate(zip(real.split("\n"),esperado.split("\n")),1) if a!=b),1)
             mensaje = f"La primera diferencia aparece en la línea {numero}. Compara el orden, los signos y las mayúsculas."
     yield coincide, mensaje
+    if clave.startswith("10.") or clave == "extra10":
+        yield tecnica10(clave, archivo), "Revisa la técnica de validación indicada en la consigna."
+        return
     if clave.startswith("09.") or clave == "extra09":
         yield tecnica9(clave, archivo), "Revisa el nombre de la función, sus llamadas y la técnica indicada."
         return

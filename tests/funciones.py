@@ -38,7 +38,7 @@ def usa_resultados(bucle, requeridas):
     return True
 
 
-def probar_funciones(archivo, etapa, ejecutar, misma_version):
+def probar_funciones(archivo, etapa, ejecutar, misma_version, sesiones=SESIONES09):
     if not archivo.is_file():
         return [(False, "Falta main.py.")], None
     try:
@@ -73,7 +73,7 @@ def probar_funciones(archivo, etapa, ejecutar, misma_version):
     integradas = any(usa_resultados(b, requeridas) for b in nodos(arbol, ast.While))
     criterios.append((integradas, "Llama a las funciones desde el while y utiliza los resultados que devuelven."))
     correctas = True
-    for sesion in SESIONES09[:(0, 1, 2, 4, 6)[etapa]]:
+    for sesion in sesiones[:(0, 1, 2, 4, 6)[etapa]]:
         entradas = (sesion[0], *(dato for accion in sesion[1:] for dato in accion))
         real, aviso = ejecutar(archivo, entrada_prueba(entradas))
         esperado = pantalla8(4, sesion)

@@ -7,6 +7,7 @@ import subprocess
 import sys
 from threading import Timer
 from functools import partial
+from tests.validacion import DATOS10, ALTERNATIVAS10, probar_validacion
 from tests.funciones import probar_funciones
 from tests.bucles import probar_bucles
 from tests.condicionales import DATOS07, ALTERNATIVAS, probar_menu
@@ -18,7 +19,7 @@ from tests.formato import evaluar_formato, pantalla
 from tests.criterios import evaluar, TITULO, SALUDO
 from tests.laboratorios import OBJETIVOS, evaluar_lab
 
-ALTERNATIVAS = {**ALTERNATIVAS, "08.8": [(("5",), "0"), (("X", "5"), "1\nX")]}
+ALTERNATIVAS = {**ALTERNATIVAS, **ALTERNATIVAS10, "08.8": [(("5",), "0"), (("X", "5"), "1\nX")]}
 BASE = Path(__file__).resolve().parent
 REGISTRO = BASE / ".curso" / "resultados.json"
 
@@ -89,7 +90,7 @@ def diagnostico(error):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "9", "9.1", "9.2", "9.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "9", "9.1", "9.2", "9.3", "10", "10.1", "10.2", "10.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -112,13 +113,14 @@ def main():
     sesion = {"6.1": 1, "6.2": 2, "6.3": 3, "6": 4}.get(objetivo)
     bucles = {"8.1": 1, "8.2": 2, "8.3": 3, "8": 4}.get(objetivo)
     funciones = {"9.1": 1, "9.2": 2, "9.3": 3, "9": 4}.get(objetivo)
-    menu = funciones or bucles or {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
+    validacion = {"10.1": 1, "10.2": 2, "10.3": 3, "10": 4}.get(objetivo)
+    menu = validacion or funciones or bucles or {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
     datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
-    ejecutar_prueba = partial(ejecutar, limitar=bool(funciones or bucles or (args.lab or "").startswith(("08.", "extra08", "09.", "extra09"))))
+    ejecutar_prueba = partial(ejecutar, limitar=bool(validacion or funciones or bucles or (args.lab or "").startswith(("08.", "extra08", "09.", "extra09", "10.", "extra10"))))
     if menu:
-        anterior = datos.get("9.3" if funciones else "8.3" if bucles else "7.3", {})
+        anterior = datos.get("10.3" if validacion else "9.3" if funciones else "8.3" if bucles else "7.3", {})
         aprobado = anterior.get("ok", False) and anterior.get("huella") == huella
-        criterios_menu, fallo = (probar_funciones if funciones else probar_bucles if bucles else probar_menu)(archivo, menu, ejecutar_prueba, aprobado)
+        criterios_menu, fallo = (probar_validacion if validacion else probar_funciones if funciones else probar_bucles if bucles else probar_menu)(archivo, menu, ejecutar_prueba, aprobado)
         salida, aviso = None, ""
     elif sesion:
         salidas = []
@@ -130,7 +132,7 @@ def main():
                 break
             salidas.append(salida)
     else:
-        valores = ["A", "B", "5"] if args.lab == "08.8" else DATOS07.get(args.lab, DATOS.get(args.lab))
+        valores = ["A", "B", "5"] if args.lab == "08.8" else DATOS10.get(args.lab, DATOS07.get(args.lab, DATOS.get(args.lab)))
         entrada = entrada_prueba(valores) if valores is not None else None
         salida, aviso = ejecutar_prueba(archivo, entrada)
     formato = objetivo in ("2.1","2.2","2.3","2")

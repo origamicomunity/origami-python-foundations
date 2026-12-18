@@ -127,3 +127,14 @@ Parte de la misión 08 aprobada. Guarda una copia de main.py y ejecuta una vez l
 El comprobador ejecuta cada definición por separado en un proceso temporal. Usa solo los parámetros dentro de las funciones y deja las llamadas a input en el programa principal. Después se prueban las seis sesiones de la unidad 08. No agregues las llamadas de ejemplo a main.py.
 
 Los ocho laboratorios están en labs/09.1.py a labs/09.8.py. Por ejemplo, ejecuta python3 labs/09.4.py y después python3 comprobar.py lab 09.4. Para el desafío opcional de historial usa python3 comprobar.py lab extra09. Reinicia el servidor si estaba abierto al actualizar el repositorio.
+
+## Unidad 10 · Validación y errores
+
+Trabaja sobre una copia de tu entrega de la 09. Conserva las cuatro funciones, los mensajes del menú y las cinco opciones. Ejecuta `python3 main.py` y prueba Ana → 3 → frío. Localiza en el rastro del error la línea que intenta convertir la temperatura.
+
+1. **Temperatura.** Protege la lectura de Celsius con `try` y `except ValueError`. Si falla, muestra `Temperatura inválida.` y vuelve al menú con `continue`. Prueba Ana → 3 → frío → 3 → 25 → 5. Comprueba con `python3 comprobar.py 10.1`.
+2. **Cantidades.** Protege las dos conversiones a entero en un mismo bloque. Muestra `Usa números enteros.` ante un ValueError y vuelve al menú. Si falla la primera, omite la segunda. Ejecuta `python3 comprobar.py 10.2`.
+3. **Historial.** A partir de esta unidad solo cuentan las acciones completadas. Cuando calcular devuelva None, conserva el aviso `Revisa las cantidades.` y salta el registro. Acepta cero piezas con un tamaño de grupo positivo. Ejecuta `python3 comprobar.py 10.3`.
+4. **Misión final.** Con el mismo archivo, prueba Eva → x → 3 → 2,5 → 2 → 8 → 0 → 3 → -2.5 → 2 → Enter sin texto → 5. Debe quedar una sola acción, Convertir temperatura. Ejecuta `python3 comprobar.py 10`. Si cambias el archivo, aprueba de nuevo 10.3.
+
+Si actualizaste el repositorio con el servidor abierto, reinícialo para ver los nuevos archivos. Hay ocho laboratorios desde `labs/10.1.py` hasta `labs/10.8.py` y un desafío en `labs/extra10.py`. Para probar el primero, usa `python3 labs/10.1.py` y `python3 comprobar.py lab 10.1`.
