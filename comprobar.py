@@ -7,6 +7,7 @@ import subprocess
 import sys
 from threading import Timer
 from functools import partial
+from tests.calidad import probar_calidad, huella11
 from tests.validacion import DATOS10, ALTERNATIVAS10, probar_validacion
 from tests.funciones import probar_funciones
 from tests.bucles import probar_bucles
@@ -90,7 +91,7 @@ def diagnostico(error):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "9", "9.1", "9.2", "9.3", "10", "10.1", "10.2", "10.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "9", "9.1", "9.2", "9.3", "10", "10.1", "10.2", "10.3", "11", "11.1", "11.2", "11.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -114,13 +115,16 @@ def main():
     bucles = {"8.1": 1, "8.2": 2, "8.3": 3, "8": 4}.get(objetivo)
     funciones = {"9.1": 1, "9.2": 2, "9.3": 3, "9": 4}.get(objetivo)
     validacion = {"10.1": 1, "10.2": 2, "10.3": 3, "10": 4}.get(objetivo)
-    menu = validacion or funciones or bucles or {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
+    calidad = {"11.1": 1, "11.2": 2, "11.3": 3, "11": 4}.get(objetivo)
+    if calidad:
+        huella = huella11(BASE, calidad)
+    menu = calidad or validacion or funciones or bucles or {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
     datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
-    ejecutar_prueba = partial(ejecutar, limitar=bool(validacion or funciones or bucles or (args.lab or "").startswith(("08.", "extra08", "09.", "extra09", "10.", "extra10"))))
+    ejecutar_prueba = partial(ejecutar, limitar=bool(calidad or validacion or funciones or bucles or (args.lab or "").startswith(("08.", "extra08", "09.", "extra09", "10.", "extra10", "11.", "extra11"))))
     if menu:
-        anterior = datos.get("10.3" if validacion else "9.3" if funciones else "8.3" if bucles else "7.3", {})
+        anterior = datos.get("11.3" if calidad else "10.3" if validacion else "9.3" if funciones else "8.3" if bucles else "7.3", {})
         aprobado = anterior.get("ok", False) and anterior.get("huella") == huella
-        criterios_menu, fallo = (probar_validacion if validacion else probar_funciones if funciones else probar_bucles if bucles else probar_menu)(archivo, menu, ejecutar_prueba, aprobado)
+        criterios_menu, fallo = (probar_calidad if calidad else probar_validacion if validacion else probar_funciones if funciones else probar_bucles if bucles else probar_menu)(archivo, menu, ejecutar_prueba, aprobado)
         salida, aviso = None, ""
     elif sesion:
         salidas = []
@@ -207,7 +211,8 @@ def main():
     temporal = REGISTRO.with_suffix(".tmp")
     temporal.write_text(contenido, encoding="utf8")
     temporal.replace(REGISTRO)
-    print("Checkpoint superado." if aprobado else f"Ajusta {archivo.name} y vuelve a comprobar.")
+    destino = "los archivos del proyecto" if calidad else archivo.name
+    print("Checkpoint superado." if aprobado else f"Ajusta {destino} y vuelve a comprobar.")
     return int(not aprobado)
 
 

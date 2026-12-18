@@ -138,3 +138,14 @@ Trabaja sobre una copia de tu entrega de la 09. Conserva las cuatro funciones, l
 4. **Misión final.** Con el mismo archivo, prueba Eva → x → 3 → 2,5 → 2 → 8 → 0 → 3 → -2.5 → 2 → Enter sin texto → 5. Debe quedar una sola acción, Convertir temperatura. Ejecuta `python3 comprobar.py 10`. Si cambias el archivo, aprueba de nuevo 10.3.
 
 Si actualizaste el repositorio con el servidor abierto, reinícialo para ver los nuevos archivos. Hay ocho laboratorios desde `labs/10.1.py` hasta `labs/10.8.py` y un desafío en `labs/extra10.py`. Para probar el primero, usa `python3 labs/10.1.py` y `python3 comprobar.py lab 10.1`.
+
+## Unidad 11 · Calidad y módulos
+
+Trabaja en la carpeta del proyecto. Conserva una copia de la misión 10 antes de reorganizar los archivos. Puedes consultar el código base en la práctica de la unidad 11. Reinicia el servidor si estaba abierto durante la actualización.
+
+1. **Operaciones.** Mueve convertir y calcular a `operaciones.py`. Añade anotaciones y una docstring a cada función. Importa ambas en `main.py`. Comprueba el silencio con `python3 -c "import operaciones"` y ejecuta `python3 comprobar.py 11.1`.
+2. **Menú y reglas.** Mueve mostrar_menu y saludar a `menu.py`. En `validaciones.py` define cantidades_validas(a, b) para aceptar a >= 0 y b > 0. Documenta y anota las tres funciones. Usa la regla en calcular e importa el menú en main. Protege el arranque con `if __name__ == "__main__":`. Ejecuta `python3 comprobar.py 11.2`.
+3. **Pruebas.** Importa las funciones en `pruebas.py`. Escribe seis assert al margen izquierdo. Comprueba convertir(25) y convertir(-40), calcular(8, 0) y calcular(0, 4)[4], cantidades_validas(-1, 2) y saludar("Ana"). Los resultados esperados son 77, -40, None, 0, False y "Hola, Ana.". Imprime `Pruebas correctas.` al final. Ejecuta `python3 pruebas.py` y `python3 comprobar.py 11.3`.
+4. **Misión final.** Ejecuta `python3 comprobar.py 11` con los mismos cinco archivos. Se repiten las siete sesiones de la 10. Si editas un archivo, vuelve a comprobar 11.3.
+
+Los laboratorios opcionales van de `labs/11.1.py` a `labs/11.8.py`. Puedes probar el primero con `python3 comprobar.py lab 11.1` y el desafío adicional con `python3 comprobar.py lab extra11`.
