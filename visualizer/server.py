@@ -72,12 +72,12 @@ def progreso():
     for clave in ("3.1", "3.2", "3.3", "3"):
         if datos.get(clave, {}).get("practica") != "arranque":
             datos.pop(clave, None)
-    for u in range(1, 13):
-        pasos = [f"{u}.1", f"{u}.2", *([f"{u}.3"] if u >= 3 else []), str(u)]
+    for u in range(13):
+        pasos = ["0.1", "0"] if u == 0 else [f"{u}.1", f"{u}.2", *([f"{u}.3"] if u >= 3 else []), str(u)]
         posterior = any(k.split(".")[0] in {str(v) for v in range(u+1, 13)} for k in datos)
         for i, clave in enumerate(pasos):
             dato = datos.get(clave, {})
-            avanzado = u >= 3 and any(k in datos for k in pasos[i+1:])
+            avanzado = any(k in datos for k in pasos[i+1:])
             if dato.get("ok") and dato.get("cambio") and (posterior or avanzado):
                 dato["anterior"] = True
     return datos
@@ -122,7 +122,7 @@ def manejador(token,origen):
                 return self.enviar(401,{"error":"Código incorrecto"})
             try:
                 if ruta=="/api/servidor":
-                    return self.enviar(200,dict(curso=CURSO,api=1))
+                    return self.enviar(200,dict(curso=CURSO,api=1,piloto=1))
                 if ruta=="/api/curso/retos":
                     return self.enviar(200,dict(archivos=ARCHIVOS,retos=["1.1","1.2","1.3","2.1","2.2","2.3","3.1","3.2","3.3","4.1","4.2","4.3","5.1","5.2","5.3","6.1","6.2","6.3","7.1","7.2","7.3","8.1","8.2","8.3","9.1","9.2","9.3","10.1","10.2","10.3","11.1","11.2","11.3","12.1","12.2","12.3"]))
                 if ruta=="/api/curso/progreso":

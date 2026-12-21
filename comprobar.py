@@ -17,6 +17,7 @@ from tests.entrada import DATOS, casos, entrada_prueba, pantalla6, evaluar_entra
 from tests.operadores import evaluar_operadores, pantalla5, firma_calculo
 from tests.tipos import evaluar_tipos, pantalla4, firma_perfil
 from tests.variables import evaluar_variables, pantalla3, firma_programa
+from tests import piloto, repositorio
 from tests.formato import evaluar_formato, pantalla
 from tests.criterios import evaluar, TITULO, SALUDO
 from tests.laboratorios import OBJETIVOS, evaluar_lab
@@ -91,9 +92,16 @@ def diagnostico(error):
     return "Corrige el error que muestra la terminal."
 
 
+def escribir_registro(datos):
+    REGISTRO.parent.mkdir(exist_ok=True)
+    temporal = REGISTRO.with_suffix(".tmp")
+    temporal.write_text(json.dumps(datos, indent=2), encoding="utf8")
+    temporal.replace(REGISTRO)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("unidad", choices=["entorno", "ver", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "9", "9.1", "9.2", "9.3", "10", "10.1", "10.2", "10.3", "11", "11.1", "11.2", "11.3", "12", "12.1", "12.2", "12.3", "lab"])
+    parser.add_argument("unidad", choices=["entorno", "ver", "recuperar", "sincronizar", "0.1", "0", "1", "1.1", "1.2", "1.3", "2", "2.1", "2.2", "2.3", "3", "3.1", "3.2", "3.3", "4", "4.1", "4.2", "4.3", "5", "5.1", "5.2", "5.3", "6", "6.1", "6.2", "6.3", "7", "7.1", "7.2", "7.3", "8", "8.1", "8.2", "8.3", "9", "9.1", "9.2", "9.3", "10", "10.1", "10.2", "10.3", "11", "11.1", "11.2", "11.3", "12", "12.1", "12.2", "12.3", "lab"])
     parser.add_argument("lab", nargs="?", choices=[*OBJETIVOS,"1"])
     args = parser.parse_args()
     if args.unidad=="entorno":
@@ -123,6 +131,19 @@ def main():
         huella = huella11(BASE, calidad)
     menu = calidad or validacion or funciones or bucles or {"7.1": 1, "7.2": 2, "7.3": 3, "7": 4}.get(objetivo)
     datos = json.loads(REGISTRO.read_text(encoding="utf8")) if REGISTRO.exists() else {}
+    if objetivo == "sincronizar":
+        ok = repositorio.sincronizar(BASE, datos)
+        escribir_registro(datos)
+        return int(not ok)
+    if objetivo == "recuperar":
+        try:
+            nombre = piloto.recuperar(BASE, datos)
+            escribir_registro(datos)
+        except (ValueError, OSError) as error:
+            print("No se pudo recuperar la versión.", error)
+            return 1
+        print("Abre", nombre, "junto a main.py. Tu archivo original sigue intacto.")
+        return 0
     ejecutar_prueba = partial(ejecutar, limitar=bool(calidad or validacion or funciones or bucles or (args.lab or "").startswith(("08.", "extra08", "09.", "extra09", "10.", "extra10", "11.", "extra11", "12.", "extra12"))))
     if entrega:
         salida, aviso, fallo = None, "", None
@@ -158,7 +179,9 @@ def main():
     ancho = 44 if objetivo in ("2","2.3") else 36
     claves = (["1.1", "1.2", "1"] if objetivo in ("1", "1.3") else ["1.1","1.2"] if objetivo=="1.2" else [objetivo])
     if formato:
-        claves = ["2.1", "2.2", "2"][:{"2.1":1, "2.2":2}.get(objetivo,3)]
+        # El ancho de 44 no acredita la comparación de 36 ni el centrado anterior.
+        claves = ["2" if objetivo == "2.3" else objetivo]
+    partida = piloto.punto_partida(datos)
     etapa = {"3.1":1, "3.2":2, "3.3":3, "3":4}.get(objetivo)
     perfil = {"4.1":1, "4.2":2, "4.3":3, "4":4}.get(objetivo)
     calculo = {"5.1":1, "5.2":2, "5.3":3, "5":4}.get(objetivo)
@@ -175,7 +198,11 @@ def main():
     esperado_lab = OBJETIVOS.get(args.lab)
     for clave in claves:
         criterios = criterios_menu if menu or entrega else [(salida is not None, aviso)]
-        if salida is not None:
+        if salida is not None and clave in ("0.1", "0"):
+            criterios.extend(piloto.primer_programa(clave, salida.removesuffix("\n"), datos))
+        elif salida is not None:
+            if clave == "2.1":
+                criterios.extend(piloto.comparar(salida.removesuffix("\n"), partida))
             criterios.extend(evaluar_lab(args.lab, salida, archivo) if args.lab else
                               evaluar_entrada(archivo, sesion, salidas, misma_version) if sesion else
                               evaluar_operadores(salida, archivo, calculo, base) if calculo else
@@ -191,9 +218,26 @@ def main():
                     esperado_lab = meta
                     break
         aprobado = all(ok for ok, _ in criterios)
-        datos[clave] = dict(huella=huella, ok=aprobado, intentos=datos.get(clave, {}).get("intentos", 0)+1,
+        anterior = datos.get(clave, {})
+        version = anterior.get("version")
+        if aprobado and clave in piloto.ENTREGAS:
+            try:
+                version = piloto.guardar(archivo, huella, clave, salida.removesuffix("\n"))
+                if clave == "2.1":
+                    version.update(base=partida["origen"], original=partida["salida"])
+            except (ValueError, OSError) as error:
+                criterios.append((False, "No se pudo guardar la versión. " + str(error)))
+                aprobado = False
+        datos[clave] = dict(huella=huella, ok=aprobado, intentos=anterior.get("intentos", 0)+1,
                            pendientes=[t for ok, t in criterios if not ok],
                            criterios=criterios)
+        if anterior.get("commit") and (clave != claves[-1] or anterior.get("huella") == huella):
+            datos[clave]["commit"] = anterior["commit"]
+        if version:
+            datos[clave]["version"] = version
+        if clave == "2.1" and partida and salida is not None:
+            datos[clave].update(base=partida["origen"], esperado=partida["salida"],
+                                obtenido=salida.removesuffix("\n")[:500])
     if etapa:
         datos[clave]["practica"] = "arranque"
         if etapa == 3 and aprobado:
@@ -223,6 +267,10 @@ def main():
         esperado = (esperado_lab if args.lab else pantalla5(calculo) if calculo else pantalla4(perfil) if perfil else pantalla3(etapa) if etapa else pantalla(ancho) if formato else
                     "Python Command Center" if objetivo=="0" else TITULO if objetivo=="1.1" else
                     "\n".join([barra, TITULO, barra]+([] if objetivo=="1.2" else ["", SALUDO])))
+        if objetivo == "2.1" and partida:
+            esperado = partida["salida"]
+        if objetivo == "0.1":
+            esperado = piloto.MARCA + "Luz"
         if sesion:
             for caso, salida in zip(casos(sesion), salidas):
                 esperado = pantalla6(sesion, caso)
@@ -230,16 +278,23 @@ def main():
                     break
             print("Sesión de prueba ·", caso[0])
         print("Ejemplo válido\n"+esperado+"\nTu salida\n"+(salida or "Sin texto"))
-        datos[clave].update(esperado=esperado, obtenido=salida[:2000] if etapa or perfil or calculo or sesion else salida[:500])
+        if "obtenido" not in datos[clave]:
+            datos[clave].update(esperado=esperado, obtenido=salida[:2000] if etapa or perfil or calculo or sesion else salida[:500])
     for ok, texto in criterios:
         print("✓" if ok else "· Revisa →", texto)
-    contenido = json.dumps(datos, indent=2)
-    REGISTRO.parent.mkdir(exist_ok=True)
-    temporal = REGISTRO.with_suffix(".tmp")
-    temporal.write_text(contenido, encoding="utf8")
-    temporal.replace(REGISTRO)
+    escribir_registro(datos)
+    if aprobado and clave == "0.1":
+        print("Marca comprobada. Restaura el título original y ejecuta python3 comprobar.py 0.")
+    if aprobado and clave in piloto.ENTREGAS:
+        print("Versión guardada en .curso/versiones ·", piloto.ENTREGAS[clave])
     destino = "los archivos del proyecto" if calidad or entrega else archivo.name
     print("Checkpoint superado." if aprobado else f"Ajusta {destino} y vuelve a comprobar.")
+    lab_inicial = args.lab and (args.lab.startswith(("01.", "02.")) or args.lab in ("extra", "extra02"))
+    if aprobado and (clave in repositorio.RETOS or lab_inicial):
+        ok = repositorio.sincronizar(BASE, datos, clave, archivo, huella)
+        if "repositorio" in datos:
+            escribir_registro(datos)
+        return int(not ok)
     return int(not aprobado)
 
 

@@ -2,7 +2,38 @@
 
 Un mismo proyecto conecta dos cursos. En **Python Foundations I** (00–06) creas una terminal interactiva. En **Python Foundations II** (07–12) la conviertes en una aplicación modular. Conserva la misma carpeta y el mismo servidor.
 
-Abre esta carpeta en VS Code. Necesitas Python 3.11 o posterior. En Windows reemplaza python3 por py -3. El curso se ejecuta localmente. La guía web debe estar disponible en la dirección de plataforma.json. Si tienes el frontend origami-agent-playground, puedes iniciar ambos cursos con npm run local desde ese repositorio. En ese caso, usa el enlace privado de Foundations y pasa a la terminal 2, pues el servidor ya está en ejecución.
+## Unidades 00 a 06 · Editor integrado
+
+Para probar el curso desde el navegador, sigue la [guía de inicio del aula](https://github.com/origamicomunity/origami-agent-playground/blob/piloto-foundations-i/scripts/AULA.md). El comando `npm run aula` del frontend obtiene automáticamente la versión compatible de este proyecto.
+
+En el **paso 0** elige **Probar sin GitHub** o conecta un repositorio personal vacío desde tu cuenta de GitHub. Para la conexión real, autoriza GitHub CLI desde la cuenta propietaria. Nunca pegues una contraseña, un token ni el código de autorización en el editor.
+
+- **Ejecutar** prueba el borrador y muestra su salida. El editor admite variables, texto, conversiones, operadores y las llamadas del curso. Cuando aparezca una pregunta de `input()`, responde debajo del código y pulsa Enter.
+- **Comprobar y enviar** vuelve a evaluar el código. Si apruebas, el aula guarda el archivo, crea un commit y lo envía a la rama de tu repositorio. Si el envío falla, elige **Reintentar envío**.
+- Los 31 pasos numerados incluyen 24 entregas de `main.py` y 7 ejercicios en archivos de `labs/`. Los ejercicios con archivo propio conservan tu programa intacto. Abre un paso aprobado para consultar y volver a ejecutar esa versión.
+- En las misiones 03, 04 y 05 cambia solo los datos indicados. El aula comprueba que las instrucciones de tu tercer reto sigan intactas.
+- En la entrega 06 se verifica el archivo de 6.3 con Ana Sol, Leo e Inés. El commit de entrega documenta la aprobación de las tres sesiones y conserva el código de 6.3.
+- **Desconectar** cierra la sesión local. Tus commits siguen en GitHub. Para retomar el proyecto en este piloto usa la misma instalación.
+
+## Alternativa por terminal · Tu propio repositorio
+
+Para las unidades 00 a 02 necesitas Git, Python 3.11 o posterior y un editor. En Windows sustituye `python3` por `py -3`. Configura tu nombre y correo de Git y comprueba que tienes permiso para escribir en tu cuenta de GitHub.
+
+1. Crea un repositorio vacío en tu cuenta de GitHub. Puede ser privado. Déjalo sin README, licencia ni .gitignore.
+2. En la unidad 00 abre «Conectar mi repositorio» y pega la URL HTTPS o SSH de tu repo. La guía genera los comandos para tu terminal. Nunca pegues contraseñas ni tokens.
+3. Si ya tienes este repositorio de Origami junto a tu carpeta de proyectos, también puedes conectar un clon vacío directamente. Sustituye `TU_CUENTA` y `TU_REPO` por tus datos.
+
+    ```bash
+    git clone https://github.com/TU_CUENTA/TU_REPO.git mi-terminal
+    cd mi-terminal
+    python3 ../origami-python-foundations/conectar.py
+    ```
+
+4. Revisa el repositorio y la rama antes de escribir `SI`. Abre la carpeta `mi-terminal` en tu editor. Ahí vas a trabajar durante todo el curso. Si tu proyecto ya está iniciado, conserva esa carpeta y abre el servidor directamente.
+
+Cada reto y laboratorio de las unidades 00, 01 y 02 pasa por el comprobador. Al aprobar un cambio, Git guarda únicamente el archivo comprobado y lo envía a tu rama. La confirmación se hace una sola vez. No escribas secretos en los ejercicios. Las pruebas, copias, marcas de progreso y datos de conexión permanecen en tu equipo. Una comprobación fallida o repetida sin cambios no genera otro commit.
+
+Si falla el envío, tus commits quedan en el equipo. Recupera la conexión y ejecuta `python3 comprobar.py sincronizar`. La guía distingue las pruebas aprobadas de los envíos pendientes. Si cambias el remoto, la rama o el historial manualmente, se detienen los envíos para que puedas revisarlos. Las unidades posteriores conservan su flujo habitual.
 
 ## Terminal 1 · Conexión
 
@@ -11,7 +42,11 @@ Abre esta carpeta en VS Code. Necesitas Python 3.11 o posterior. En Windows reem
 
 Abre el enlace privado que imprime el servidor. También puedes pegar el código en Práctica → Conectar el proyecto. Deja abierta esta terminal. La página muestra el archivo guardado del reto seleccionado y los resultados de tus comprobaciones. Con Ctrl+C detienes el servidor. Para abrir la guía automáticamente añade --abrir. Para reemplazar un código compartido por accidente reinicia con --nuevo-token.
 
-## Terminal 2 · Proyecto
+## Terminal 2 · Unidad 00
+
+Abre otra terminal en la misma carpeta. Ejecuta `python3 main.py`. Añade una marca ficticia al título, por ejemplo `Python Command Center - Luz`, guarda y ejecuta `python3 comprobar.py 0.1`. Cuando se confirme la marca, restaura el título original y ejecuta `python3 comprobar.py 0`.
+
+## Unidad 01 · La bienvenida
 
 En main.py conserva las marcas TODO. Edita primero la zona 1.1. Ejecuta estos comandos después de guardar.
 
@@ -33,9 +68,9 @@ El código de conexión es privado. No compartas .curso ni pegues datos sensible
 
 ## Unidad 02 · Texto y formato
 
-Continúa en el mismo main.py después de aprobar la unidad 01. Guarda una copia de tu primera entrega si quieres comparar ambas versiones. Conserva los comentarios TODO, la línea vacía y el saludo. Si ya estás en la unidad 02, no vuelvas a comprobar la entrega de 36 columnas sobre la versión final de 44.
+Continúa en el mismo main.py después de aprobar la unidad 01. El comprobador conserva la primera pantalla en `.curso/versiones`. Usa `python3 comprobar.py recuperar` para abrir otra copia junto a tu proyecto sin sobrescribirlo. Si todavía no tienes una versión aprobada, se genera una referencia independiente. No cuenta como entrega 01.
 
-1. Sustituye las dos barras por repeticiones de un signo con * y el entero 36. Ejecuta python3 comprobar.py 2.1.
+1. Sustituye las dos barras por repeticiones de su mismo signo con * y el entero 36. Ejecuta python3 comprobar.py 2.1. Se comparan las cinco líneas con tu pantalla anterior, incluidos los espacios.
 2. Aplica center(36) al título sin espacios manuales. Ejecuta python3 comprobar.py 2.2.
 3. Cambia los tres anchos a 44. Ejecuta python3 comprobar.py 2.3 o python3 comprobar.py 2 para validar la entrega completa.
 
